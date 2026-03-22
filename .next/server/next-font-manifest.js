@@ -1,0 +1,1 @@
+self.__NEXT_FONT_MANIFEST='{"pages":{},"app":{"/Volumes/REYN/codes/ai/auto-stories/poetry-garden/frontend/src/app/layout":["static/media/b20daecae68a588f-s.p.woff2"]},"appUsingSizeAdjust":true,"pagesUsingSizeAdjust":false}';

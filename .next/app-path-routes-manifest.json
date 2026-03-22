@@ -1,0 +1,19 @@
+{
+  "/_not-found/page": "/_not-found",
+  "/favicon.ico/route": "/favicon.ico",
+  "/ci/[id]/page": "/ci/[id]",
+  "/authors/[id]/page": "/authors/[id]",
+  "/collections/page": "/collections",
+  "/discover/page": "/discover",
+  "/classical/page": "/classical",
+  "/login/page": "/login",
+  "/prose/[id]/page": "/prose/[id]",
+  "/poems/[id]/page": "/poems/[id]",
+  "/register/page": "/register",
+  "/poems/page": "/poems",
+  "/ci/page": "/ci",
+  "/page": "/",
+  "/authors/page": "/authors",
+  "/prose/page": "/prose",
+  "/search/page": "/search"
+}
