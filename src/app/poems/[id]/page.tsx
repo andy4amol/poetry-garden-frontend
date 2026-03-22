@@ -1,8 +1,9 @@
 'use client';
 
+import { use } from 'react';
 import { useState } from 'react';
 import { usePreferencesStore, useCollectionStore } from '@/lib/store';
-import { Heart, Type, AlignCenter } from 'lucide-react';
+import { Heart, AlignCenter } from 'lucide-react';
 
 interface PoemData {
   id: string;
@@ -37,9 +38,9 @@ const mockPoem: PoemData = {
   tags: ["思乡", "夜景", "月光"]
 };
 
-export default async function PoemReadingPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  const { charset, fontSize, setCharset, setFontSize } = usePreferencesStore();
+export default function PoemReadingPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const { charset, fontSize, setCharset } = usePreferencesStore();
   const { collectionIds, addToCollection, removeFromCollection } = useCollectionStore();
   const [showPinyin, setShowPinyin] = useState(false);
 
