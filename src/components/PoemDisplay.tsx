@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Poem } from "@/lib/api";
 
 interface PoemDisplayProps {
@@ -9,6 +10,8 @@ interface PoemDisplayProps {
 }
 
 export default function PoemDisplay({ poem, showTranslation = true, vertical = false }: PoemDisplayProps) {
+  const contentText = Array.isArray(poem.content) ? poem.content.join("\n") : poem.content;
+
   return (
     <div className={`${vertical ? "vertical-text" : ""} max-w-3xl mx-auto px-0 sm:px-4`}>
       <header className="text-center mb-8 md:mb-12">
@@ -28,7 +31,7 @@ export default function PoemDisplay({ poem, showTranslation = true, vertical = f
 
       <div className="bg-white rounded-lg p-4 sm:p-6 md:p-10 lg:p-12 shadow-sm border border-[#e8e4de]">
         <div className="poem-text text-xl sm:text-2xl md:text-3xl leading-loose sm:leading-loose md:leading-relaxed text-[#2d2a26] whitespace-pre-line">
-          {poem.content}
+          {contentText}
         </div>
 
         {showTranslation && poem.translation && (
@@ -54,13 +57,5 @@ export default function PoemDisplay({ poem, showTranslation = true, vertical = f
         )}
       </div>
     </div>
-  );
-}
-
-function Link({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) {
-  return (
-    <a href={href} className={className}>
-      {children}
-    </a>
   );
 }

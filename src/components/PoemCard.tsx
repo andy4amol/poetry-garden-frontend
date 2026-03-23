@@ -8,7 +8,8 @@ interface PoemCardProps {
 }
 
 export default function PoemCard({ poem }: PoemCardProps) {
-  const snippet = poem.content.split("\n")[0]?.slice(0, 30) + "...";
+  const contentArray = Array.isArray(poem.content) ? poem.content : poem.content.split("\n");
+  const snippet = contentArray[0]?.slice(0, 30) + "...";
 
   return (
     <Link

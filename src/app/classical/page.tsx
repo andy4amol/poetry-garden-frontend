@@ -58,8 +58,9 @@ export default function ClassicalPage() {
   };
 
   // Parse content into paragraphs (split by double newlines or single newlines)
-  const parseParagraphs = (content: string): string[] => {
-    return content
+  const parseParagraphs = (content: string | string[]): string[] => {
+    const text = Array.isArray(content) ? content.join("\n") : content;
+    return text
       .split(/\n\n+|\n/)
       .map((p) => p.trim())
       .filter((p) => p.length > 0);

@@ -10,7 +10,7 @@ export const POEM_TYPE_NAMES: Record<string, string> = {
 export interface Poem {
   id: string;
   title: string;
-  content: string;
+  content: string | string[];
   author: string;
   author_id: string;
   dynasty: string;
@@ -68,7 +68,8 @@ export async function getPoems(
     cache: 'no-store',
   });
   if (!res.ok) throw new Error('Failed to fetch poems');
-  return res.json();
+  const json = await res.json();
+  return json.data;
 }
 
 export async function getPoem(id: string): Promise<Poem> {
@@ -76,7 +77,8 @@ export async function getPoem(id: string): Promise<Poem> {
     cache: 'no-store',
   });
   if (!res.ok) throw new Error('Failed to fetch poem');
-  return res.json();
+  const json = await res.json();
+  return json.data;
 }
 
 export async function getRandomPoem(): Promise<Poem> {
@@ -84,7 +86,8 @@ export async function getRandomPoem(): Promise<Poem> {
     cache: 'no-store',
   });
   if (!res.ok) throw new Error('Failed to fetch random poem');
-  return res.json();
+  const json = await res.json();
+  return json.data;
 }
 
 export async function searchPoems(q: string, page = 1): Promise<PaginatedResponse<Poem>> {
@@ -93,7 +96,8 @@ export async function searchPoems(q: string, page = 1): Promise<PaginatedRespons
     cache: 'no-store',
   });
   if (!res.ok) throw new Error('Failed to search poems');
-  return res.json();
+  const json = await res.json();
+  return json.data;
 }
 
 export async function getAuthorPoems(authorId: string, page = 1, pageSize = 20): Promise<PaginatedResponse<Poem>> {
@@ -106,7 +110,8 @@ export async function getAuthorPoems(authorId: string, page = 1, pageSize = 20):
     cache: 'no-store',
   });
   if (!res.ok) throw new Error('Failed to fetch author poems');
-  return res.json();
+  const json = await res.json();
+  return json.data;
 }
 
 export async function getAuthor(id: string): Promise<Author> {
@@ -114,7 +119,8 @@ export async function getAuthor(id: string): Promise<Author> {
     cache: 'no-store',
   });
   if (!res.ok) throw new Error('Failed to fetch author');
-  return res.json();
+  const json = await res.json();
+  return json.data;
 }
 
 export async function getAuthors(dynastyId?: number): Promise<Author[]> {
@@ -123,7 +129,8 @@ export async function getAuthors(dynastyId?: number): Promise<Author[]> {
     cache: 'no-store',
   });
   if (!res.ok) throw new Error('Failed to fetch authors');
-  return res.json();
+  const json = await res.json();
+  return json.data;
 }
 
 export async function getDynasties(): Promise<Dynasty[]> {
@@ -131,7 +138,8 @@ export async function getDynasties(): Promise<Dynasty[]> {
     cache: 'no-store',
   });
   if (!res.ok) throw new Error('Failed to fetch dynasties');
-  return res.json();
+  const json = await res.json();
+  return json.data;
 }
 
 export async function getInsight(poemId: string): Promise<Insight | null> {
@@ -140,7 +148,8 @@ export async function getInsight(poemId: string): Promise<Insight | null> {
   });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error('Failed to fetch insight');
-  return res.json();
+  const json = await res.json();
+  return json.data;
 }
 
 export async function generateInsight(poemId: string): Promise<Insight> {
@@ -150,7 +159,8 @@ export async function generateInsight(poemId: string): Promise<Insight> {
     body: JSON.stringify({ poem_id: poemId }),
   });
   if (!res.ok) throw new Error('Failed to generate insight');
-  return res.json();
+  const json = await res.json();
+  return json.data;
 }
 
 export async function getClassicalTexts(): Promise<Poem[]> {
@@ -158,6 +168,6 @@ export async function getClassicalTexts(): Promise<Poem[]> {
     cache: 'no-store',
   });
   if (!res.ok) throw new Error('Failed to fetch classical texts');
-  const data = await res.json();
-  return data.items || data;
+  const json = await res.json();
+  return json.data?.items || json.data || [];
 }

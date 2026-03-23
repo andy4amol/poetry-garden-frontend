@@ -66,7 +66,12 @@ export default async function Home() {
                 </header>
 
                 <div className="poem-text text-center text-[#2d2a26] max-w-2xl mx-auto">
-                  {featuredPoem.content.split("\n").slice(0, 4).join("\n")}
+                  {featuredPoem.content
+                    ? (Array.isArray(featuredPoem.content)
+                        ? featuredPoem.content.slice(0, 4).join("\n")
+                        : featuredPoem.content.split("\n").slice(0, 4).join("\n"))
+                    : "暂无内容"
+                  }
                 </div>
 
                 <div className="text-center mt-8">
