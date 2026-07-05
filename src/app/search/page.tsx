@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { searchPoems, getAuthors } from "@/lib/api";
+import { searchContent } from "@/lib/api";
 import SearchBar from "@/components/SearchBar";
-import PoemCard from "@/components/PoemCard";
 
+export const runtime = "edge";
 export const dynamic = "force-dynamic";
 
 interface PageProps {
@@ -13,117 +13,113 @@ interface PageProps {
   }>;
 }
 
+function cleanDoubledText(value?: string | null) {
+  if (!value) return "";
+  const parts = value.trim().split(/\s+/);
+  if (parts.length >= 2 && parts[0] === parts[1]) return parts[0];
+  if (parts.length % 2 === 0) {
+    const half = parts.length / 2;
+    const left = parts.slice(0, half).join(" ");
+    const right = parts.slice(half).join(" ");
+    if (left === right) return left;
+  }
+  return parts[0] || value;
+}
+
+function resultHref(type: string, id: string, collectionSlug?: string | null) {
+  if (type === "work") return `/poems/${id}`;
+  return collectionSlug ? `/classical/${collectionSlug}?node=${id}` : "/classical";
+}
+
 export default async function SearchPage({ searchParams }: PageProps) {
   const params = await searchParams;
-  const query = params.q;
+  const query = params.q?.trim();
   const page = parseInt(params.page || "1", 10);
 
-  if (!query) {
-    redirect("/");
-  }
+  if (!query) redirect("/");
 
-  const [searchResults, authors] = await Promise.all([
-    searchPoems(query, page),
-    getAuthors(),
-  ]);
-
-  const { items: poems, total, page: currentPage, total_pages } = searchResults;
-
-  // Filter authors by query
-  const filteredAuthors = authors.filter((a) =>
-    a.name.toLowerCase().includes(query.toLowerCase())
-  );
+  const results = await searchContent(query, page);
+  const { items, total, page: currentPage, total_pages } = results;
+  const encodedQuery = encodeURIComponent(query);
 
   return (
     <div className="min-h-screen bg-[#faf8f5]">
-      {/* Header */}
       <div className="bg-white border-b border-[#e8e4de] py-8 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto">
           <h1 className="text-3xl sm:text-4xl font-bold text-[#2d2a26] mb-6 text-center">
             搜索结果
           </h1>
           <div className="max-w-xl mx-auto">
-            <SearchBar placeholder="搜索诗词、诗人..." defaultValue={query} />
+            <SearchBar placeholder="搜索诗词、古文、作者..." defaultValue={query} />
           </div>
         </div>
       </div>
 
       <main className="py-8 px-4 sm:px-6">
-        <div className="max-w-6xl mx-auto">
-          {/* Search Summary */}
-          <div className="mb-8">
-            <p className="text-[#6b6b6b]">
-              关于"{query}"的搜索结果：共 {total} 首诗词
-            </p>
-          </div>
+        <div className="max-w-4xl mx-auto">
+          <p className="text-[#6b6b6b] mb-6">
+            关于“{query}”的搜索结果：共 {total} 条
+          </p>
 
-          {/* Author Results */}
-          {filteredAuthors.length > 0 && (
-            <section className="mb-10">
-              <h2 className="text-xl font-bold text-[#2d2a26] mb-4 pb-2 border-b border-[#e8e4de]">
-                诗人
-              </h2>
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-                {filteredAuthors.map((author) => (
-                  <Link
-                    key={author.id}
-                    href={`/authors/${author.id}`}
-                    className="bg-white rounded-lg p-4 border border-[#e8e4de] hover:border-[#8b4513] hover:shadow-md transition-all"
-                  >
-                    <h3 className="font-semibold text-[#2d2a26] truncate">
-                      {author.name}
-                    </h3>
-                    <p className="text-sm text-[#6b6b6b]">{author.dynasty}</p>
-                  </Link>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* Poem Results */}
-          <section>
-            <h2 className="text-xl font-bold text-[#2d2a26] mb-4 pb-2 border-b border-[#e8e4de]">
-              诗词
-            </h2>
-            {poems.length > 0 ? (
-              <>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {poems.map((poem) => (
-                    <PoemCard key={poem.id} poem={poem} />
-                  ))}
-                </div>
-
-                {/* Pagination */}
-                {total_pages > 1 && (
-                  <div className="mt-8 flex justify-center gap-2">
-                    {currentPage > 1 && (
-                      <Link
-                        href={`/search?q=${query}&page=${currentPage - 1}`}
-                        className="px-4 py-2 bg-white border border-[#e8e4de] rounded-lg text-[#6b6b6b] hover:border-[#8b4513] hover:text-[#8b4513] transition-colors"
-                      >
-                        上一页
-                      </Link>
-                    )}
-                    <span className="px-4 py-2 text-[#6b6b6b]">
-                      {currentPage} / {total_pages}
+          {items.length > 0 ? (
+            <div className="space-y-4">
+              {items.map((item, index) => (
+                <Link
+                  key={`${item.entity_type}-${item.entity_id}-${index}`}
+                  href={resultHref(item.entity_type, item.entity_id, item.collection_slug)}
+                  className="block bg-white border border-[#e8e4de] rounded-lg p-5 hover:border-[#8b4513] hover:shadow-md transition-all"
+                >
+                  <div className="flex flex-wrap items-center gap-2 mb-2">
+                    <h2 className="text-xl font-semibold text-[#2d2a26]">
+                      {cleanDoubledText(item.title)}
+                    </h2>
+                    <span className="text-xs px-2 py-1 bg-[#faf8f5] text-[#6b6b6b] rounded">
+                      {item.entity_type === "work" ? "作品" : "古籍"}
                     </span>
-                    {currentPage < total_pages && (
-                      <Link
-                        href={`/search?q=${query}&page=${currentPage + 1}`}
-                        className="px-4 py-2 bg-white border border-[#e8e4de] rounded-lg text-[#6b6b6b] hover:border-[#8b4513] hover:text-[#8b4513] transition-colors"
-                      >
-                        下一页
-                      </Link>
+                    {item.collection && (
+                      <span className="text-xs text-[#8b4513]">{item.collection}</span>
                     )}
                   </div>
-                )}
-              </>
-            ) : (
-              <div className="text-center py-16">
-                <p className="text-[#6b6b6b] text-lg">未找到相关诗词</p>
-              </div>
-            )}
-          </section>
+                  <p className="text-sm text-[#6b6b6b] mb-3">
+                    {[cleanDoubledText(item.author), item.dynasty, item.genre].filter(Boolean).join(" · ")}
+                  </p>
+                  {item.snippet && (
+                    <p className="text-[#4a4640] leading-relaxed line-clamp-3">
+                      {item.snippet}
+                    </p>
+                  )}
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-16">
+              <p className="text-[#6b6b6b] text-lg">未找到相关内容</p>
+            </div>
+          )}
+
+          {total_pages > 1 && (
+            <div className="mt-8 flex justify-center gap-2">
+              {currentPage > 1 && (
+                <Link
+                  href={`/search?q=${encodedQuery}&page=${currentPage - 1}`}
+                  className="px-4 py-2 bg-white border border-[#e8e4de] rounded-lg text-[#6b6b6b] hover:border-[#8b4513] hover:text-[#8b4513] transition-colors"
+                >
+                  上一页
+                </Link>
+              )}
+              <span className="px-4 py-2 text-[#6b6b6b]">
+                {currentPage} / {total_pages}
+              </span>
+              {currentPage < total_pages && (
+                <Link
+                  href={`/search?q=${encodedQuery}&page=${currentPage + 1}`}
+                  className="px-4 py-2 bg-white border border-[#e8e4de] rounded-lg text-[#6b6b6b] hover:border-[#8b4513] hover:text-[#8b4513] transition-colors"
+                >
+                  下一页
+                </Link>
+              )}
+            </div>
+          )}
         </div>
       </main>
     </div>

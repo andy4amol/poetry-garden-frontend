@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
-import { convertText, Language } from "@/lib/i18n";
+import { convertText, ensureTraditionalConverter, Language } from "@/lib/i18n";
 
 interface LanguageContextType {
   language: Language;
@@ -16,11 +16,15 @@ const STORAGE_KEY = "chinese-poetry-language";
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguage] = useState<Language>("simplified");
   const [mounted, setMounted] = useState(false);
+  const [, setConverterVersion] = useState(0);
 
   useEffect(() => {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored === "simplified" || stored === "traditional") {
       setLanguage(stored);
+      if (stored === "traditional") {
+        ensureTraditionalConverter().then(() => setConverterVersion((version) => version + 1));
+      }
     }
     setMounted(true);
   }, []);
@@ -29,6 +33,9 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     const newLanguage = language === "simplified" ? "traditional" : "simplified";
     setLanguage(newLanguage);
     localStorage.setItem(STORAGE_KEY, newLanguage);
+    if (newLanguage === "traditional") {
+      ensureTraditionalConverter().then(() => setConverterVersion((version) => version + 1));
+    }
   };
 
   const handleConvertText = (text: string) => {
@@ -38,7 +45,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   if (!mounted) {
     return (
       <LanguageContext.Provider
-        value={{ language: "simplified", toggleLanguage, convertText: (t) => t }}
+        value={{ language: "simplified", toggleLanguage, convertText: (t) => convertText(t, "simplified") }}
       >
         {children}
       </LanguageContext.Provider>

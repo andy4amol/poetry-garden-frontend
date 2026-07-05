@@ -1,9 +1,12 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { getPoem, getInsight, getPoems, Poem } from "@/lib/api";
+import { getWork, getInsight, getWorks, workToPoem, Poem } from "@/lib/api";
 import PoemDisplay from "@/components/PoemDisplay";
 import InsightPanel from "@/components/InsightPanel";
 import PoemCard from "@/components/PoemCard";
+import LocalizedText from "@/components/LocalizedText";
+
+export const runtime = "edge";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -11,8 +14,8 @@ interface PageProps {
 
 async function getRelatedPoems(authorId: string, currentPoemId: string): Promise<Poem[]> {
   try {
-    const data = await getPoems(1, 3, undefined, "ci");
-    return data.items.filter((p) => p.id !== currentPoemId).slice(0, 3);
+    const data = await getWorks(1, 3, "ci");
+    return data.items.map(workToPoem).filter((p) => p.id !== currentPoemId).slice(0, 3);
   } catch {
     return [];
   }
@@ -25,7 +28,7 @@ export default async function CiDetailPage({ params }: PageProps) {
   let insight = null;
 
   try {
-    poem = await getPoem(id);
+    poem = workToPoem(await getWork(id));
   } catch {
     notFound();
   }
@@ -72,9 +75,11 @@ export default async function CiDetailPage({ params }: PageProps) {
                 作者简介
               </h3>
               <p className="text-lg sm:text-xl font-semibold text-[#2d2a26]">
-                {poem.author}
+                <LocalizedText text={typeof poem.author === "string" ? poem.author : ""} />
               </p>
-              <p className="text-[#6b6b6b]">{poem.dynasty}</p>
+              <p className="text-[#6b6b6b]">
+                <LocalizedText text={poem.dynasty} />
+              </p>
             </Link>
           </div>
 

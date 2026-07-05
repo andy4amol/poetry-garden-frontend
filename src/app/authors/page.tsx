@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { getAuthors, getDynasties } from "@/lib/api";
 import SearchBar from "@/components/SearchBar";
+import LocalizedText from "@/components/LocalizedText";
 
+export const runtime = "edge";
 export const dynamic = "force-dynamic";
 
 interface PageProps {
@@ -89,7 +91,7 @@ export default async function AuthorsPage({ searchParams }: PageProps) {
               {Object.entries(authorsByDynasty).map(([dynasty, dynAuthors]) => (
                 <div key={dynasty}>
                   <h2 className="text-2xl font-bold text-[#2d2a26] mb-4 pb-2 border-b border-[#e8e4de]">
-                    {dynasty}
+                    <LocalizedText text={dynasty} />
                   </h2>
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
                     {dynAuthors.map((author) => (
@@ -99,10 +101,10 @@ export default async function AuthorsPage({ searchParams }: PageProps) {
                         className="bg-white rounded-lg p-4 border border-[#e8e4de] hover:border-[#8b4513] hover:shadow-md transition-all"
                       >
                         <h3 className="font-semibold text-[#2d2a26] truncate">
-                          {author.name}
+                          <LocalizedText text={author.name} />
                         </h3>
                         <p className="text-sm text-[#6b6b6b] truncate">
-                          {author.dynasty}
+                          <LocalizedText text={author.dynasty} />
                         </p>
                       </Link>
                     ))}

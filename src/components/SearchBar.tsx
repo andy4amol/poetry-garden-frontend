@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface SearchBarProps {
   initialValue?: string;
@@ -12,6 +13,7 @@ interface SearchBarProps {
 export default function SearchBar({ initialValue = "", defaultValue = "", placeholder = "搜索诗词、作者..." }: SearchBarProps) {
   const [query, setQuery] = useState(initialValue || defaultValue);
   const router = useRouter();
+  const { convertText } = useLanguage();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -27,14 +29,14 @@ export default function SearchBar({ initialValue = "", defaultValue = "", placeh
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder={placeholder}
+          placeholder={convertText(placeholder)}
           className="w-full px-6 py-4 text-lg bg-white border-2 border-[#e8e4de] rounded-full focus:border-[#8b4513] focus:outline-none transition-colors placeholder:text-[#9ca3af]"
         />
         <button
           type="submit"
           className="absolute right-2 top-1/2 -translate-y-1/2 px-6 py-2 bg-[#8b4513] text-white rounded-full hover:bg-[#6d3610] transition-colors"
         >
-          搜索
+          {convertText("搜索")}
         </button>
       </div>
     </form>

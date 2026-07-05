@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { getRandomPoem } from "@/lib/api";
 import SearchBar from "@/components/SearchBar";
+import FeaturedPoemCard from "@/components/FeaturedPoemCard";
 
+export const runtime = "edge";
 export const revalidate = 3600;
 
 const dynastyHighlights = [
@@ -54,33 +56,7 @@ export default async function Home() {
               </h2>
             </div>
 
-            <Link href={`/poems/${featuredPoem.id}`} className="block group">
-              <article className="bg-[#faf8f5] rounded-xl p-8 md:p-12 hover:shadow-lg transition-all duration-300 border border-[#e8e4de]">
-                <header className="text-center mb-8">
-                  <h3 className="text-3xl font-bold text-[#2d2a26] mb-3 group-hover:text-[#8b4513] transition-colors">
-                    {featuredPoem.title}
-                  </h3>
-                  <p className="text-[#6b6b6b]">
-                    {featuredPoem.author} · {featuredPoem.dynasty}
-                  </p>
-                </header>
-
-                <div className="poem-text text-center text-[#2d2a26] max-w-2xl mx-auto">
-                  {featuredPoem.content
-                    ? (Array.isArray(featuredPoem.content)
-                        ? featuredPoem.content.slice(0, 4).join("\n")
-                        : featuredPoem.content.split("\n").slice(0, 4).join("\n"))
-                    : "暂无内容"
-                  }
-                </div>
-
-                <div className="text-center mt-8">
-                  <span className="inline-block px-6 py-2 border border-[#8b4513] text-[#8b4513] rounded-full hover:bg-[#8b4513] hover:text-white transition-colors">
-                    阅读全文 →
-                  </span>
-                </div>
-              </article>
-            </Link>
+            <FeaturedPoemCard poem={featuredPoem} />
           </div>
         </section>
       )}

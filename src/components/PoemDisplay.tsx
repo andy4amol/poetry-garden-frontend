@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { Poem } from "@/lib/api";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { displayPoemAuthor, displayPoemLines, displayPoemTitle, displayText } from "@/lib/display";
 
 interface PoemDisplayProps {
   poem: Poem;
@@ -10,22 +12,25 @@ interface PoemDisplayProps {
 }
 
 export default function PoemDisplay({ poem, showTranslation = true, vertical = false }: PoemDisplayProps) {
-  const contentText = Array.isArray(poem.content) ? poem.content.join("\n") : poem.content;
+  const { language } = useLanguage();
+  const contentText = displayPoemLines(poem, language).join("\n");
+  const title = displayPoemTitle(poem, language);
+  const author = displayPoemAuthor(poem, language);
 
   return (
     <div className={`${vertical ? "vertical-text" : ""} max-w-3xl mx-auto px-0 sm:px-4`}>
       <header className="text-center mb-8 md:mb-12">
         <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-[#2d2a26] mb-4">
-          {poem.title}
+          {title}
         </h1>
         <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-4 text-[#6b6b6b] text-sm sm:text-base">
           <Link href={`/authors/${poem.author_id}`} className="hover:text-[#8b4513] transition-colors">
-            {poem.author}
+            {author}
           </Link>
           <span>·</span>
-          <span>{poem.dynasty}</span>
+          <span>{displayText(poem.dynasty, language)}</span>
           <span>·</span>
-          <span className="capitalize">{poem.poem_type}</span>
+          <span className="capitalize">{displayText(poem.poem_type, language)}</span>
         </div>
       </header>
 
@@ -40,7 +45,7 @@ export default function PoemDisplay({ poem, showTranslation = true, vertical = f
               Translation
             </h3>
             <p className="text-lg text-[#6b6b6b] italic leading-relaxed">
-              {poem.translation}
+              {displayText(poem.translation, language)}
             </p>
           </div>
         )}
@@ -51,7 +56,7 @@ export default function PoemDisplay({ poem, showTranslation = true, vertical = f
               Notes
             </h3>
             <p className="text-base text-[#6b6b6b] leading-relaxed">
-              {poem.annotation}
+              {displayText(poem.annotation, language)}
             </p>
           </div>
         )}

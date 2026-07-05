@@ -17,7 +17,7 @@ const navLinks = [
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pathname = usePathname();
-  const { language, toggleLanguage } = useLanguage();
+  const { language, toggleLanguage, convertText } = useLanguage();
 
   return (
     <header className="bg-white border-b border-[#e8e4de] sticky top-0 z-50">
@@ -25,7 +25,9 @@ export default function Header() {
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2">
-            <span className="text-2xl font-bold text-[#8b4513]">古诗词</span>
+            <span className="text-2xl font-bold text-[#8b4513]">
+              {convertText("古诗词")}
+            </span>
           </Link>
 
           {/* Desktop Navigation */}
@@ -40,7 +42,7 @@ export default function Header() {
                     : "text-[#6b6b6b] hover:text-[#8b4513]"
                 }`}
               >
-                {link.label}
+                {convertText(link.label)}
               </Link>
             ))}
           </nav>
@@ -53,7 +55,7 @@ export default function Header() {
               className="px-3 py-2 text-sm font-medium text-[#6b6b6b] hover:text-[#8b4513] border border-[#e8e4de] rounded-lg hover:border-[#8b4513] transition-colors min-h-11 min-w-11"
               aria-label="Toggle language"
             >
-              {language === "simplified" ? "繁體" : "簡體"}
+              {language === "simplified" ? "繁體" : "简体"}
             </button>
 
             {/* Mobile Menu Button */}
@@ -103,7 +105,7 @@ export default function Header() {
                       : "text-[#6b6b6b] hover:bg-[#faf8f5] hover:text-[#8b4513]"
                   }`}
                 >
-                  {link.label}
+                  {convertText(link.label)}
                 </Link>
               ))}
             </nav>

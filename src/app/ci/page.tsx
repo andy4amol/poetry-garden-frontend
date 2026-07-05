@@ -1,9 +1,10 @@
-import { getPoems, getDynasties } from "@/lib/api";
+import { getWorks, getDynasties, workToPoem } from "@/lib/api";
 import Link from "next/link";
 import SearchBar from "@/components/SearchBar";
 import DynastyFilter from "@/components/DynastyFilter";
 import PoemCard from "@/components/PoemCard";
 
+export const runtime = "edge";
 export const dynamic = "force-dynamic";
 
 interface PageProps {
@@ -18,12 +19,13 @@ export default async function CiPage({ searchParams }: PageProps) {
   const page = parseInt(params.page || "1", 10);
   const dynasty = params.dynasty || "";
 
-  const [poemsData, dynasties] = await Promise.all([
-    getPoems(page, 20, dynasty || undefined, "ci"),
+  const [worksData, dynasties] = await Promise.all([
+    getWorks(page, 20, "ci", dynasty || undefined),
     getDynasties(),
   ]);
 
-  const { items: poems, total, page: currentPage, total_pages } = poemsData;
+  const { items: works, total, page: currentPage, total_pages } = worksData;
+  const poems = works.map(workToPoem);
 
   return (
     <div className="min-h-screen bg-[#faf8f5]">

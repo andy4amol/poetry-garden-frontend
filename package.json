@@ -9,6 +9,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "pages:build": "next-on-pages",
+    "preview": "npm run pages:build && wrangler pages dev .vercel/output/static",
+    "deploy": "npm run pages:build && wrangler pages deploy .vercel/output/static --project-name=poetry-garden",
     "lint": "next lint"
   },
   "dependencies": {
@@ -22,6 +25,7 @@
     "framer-motion": "^11.0.0",
     "lucide-react": "^0.323.0",
     "next": "^15.5.2",
+    "opencc-js": "^1.4.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "tailwind-merge": "^2.2.0",

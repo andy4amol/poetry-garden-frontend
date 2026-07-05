@@ -2,6 +2,9 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getAuthor, getAuthorPoems, getPoems, Poem } from "@/lib/api";
 import PoemCard from "@/components/PoemCard";
+import LocalizedText from "@/components/LocalizedText";
+
+export const runtime = "edge";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -81,12 +84,14 @@ export default async function AuthorDetailPage({
       <div className="bg-white border-b border-[#e8e4de] py-8 px-4 sm:px-6">
         <div className="max-w-4xl mx-auto text-center">
           <h1 className="text-3xl sm:text-4xl font-bold text-[#2d2a26] mb-2">
-            {author.name}
+            <LocalizedText text={author.name} />
           </h1>
-          <p className="text-lg text-[#6b6b6b]">{author.dynasty}</p>
+          <p className="text-lg text-[#6b6b6b]">
+            <LocalizedText text={author.dynasty} />
+          </p>
           {author.description && (
             <p className="mt-4 text-[#6b6b6b] max-w-2xl mx-auto">
-              {author.description}
+              <LocalizedText text={author.description} />
             </p>
           )}
         </div>

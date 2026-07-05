@@ -4,6 +4,9 @@ import { getPoem, getInsight, getPoems, Poem } from "@/lib/api";
 import PoemDisplay from "@/components/PoemDisplay";
 import InsightPanel from "@/components/InsightPanel";
 import PoemCard from "@/components/PoemCard";
+import LocalizedText from "@/components/LocalizedText";
+
+export const runtime = "edge";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -72,9 +75,11 @@ export default async function ProseDetailPage({ params }: PageProps) {
                 作者简介
               </h3>
               <p className="text-lg sm:text-xl font-semibold text-[#2d2a26]">
-                {poem.author}
+                <LocalizedText text={typeof poem.author === "string" ? poem.author : ""} />
               </p>
-              <p className="text-[#6b6b6b]">{poem.dynasty}</p>
+              <p className="text-[#6b6b6b]">
+                <LocalizedText text={poem.dynasty} />
+              </p>
             </Link>
           </div>
 
