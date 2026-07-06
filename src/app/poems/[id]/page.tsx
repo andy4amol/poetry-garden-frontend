@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getWork, workToPoem } from "@/lib/api";
+import { getAuthorPopularPoems, getWork, workToPoem } from "@/lib/api";
 import PoemReadingClient from "@/components/PoemReadingClient";
 
 export const runtime = "edge";
@@ -33,6 +33,17 @@ export default async function PoemReadingPage({ params }: PageProps) {
       name: poem.author,
       bio: work.author_description_simplified || work.author_description_traditional || null,
     };
+    const relatedData = poem.author_id ? await getAuthorPopularPoems(poem.author_id, 1, 6).catch(() => null) : null;
+    const relatedPoems = (relatedData?.items || [])
+      .filter((item) => item.id !== poem.id)
+      .slice(0, 3)
+      .map((item) => ({
+        id: item.id,
+        title: item.title,
+        title_simplified: item.title_simplified,
+        author: item.author,
+        dynasty: item.dynasty,
+      }));
 
     return (
       <PoemReadingClient
@@ -44,6 +55,7 @@ export default async function PoemReadingPage({ params }: PageProps) {
           form_type: (poem as { form_type?: string | null }).form_type || null,
           tags: normalizeList((poem as { tags?: unknown }).tags),
         }}
+        relatedPoems={relatedPoems}
       />
     );
   } catch {

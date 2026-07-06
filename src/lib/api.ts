@@ -36,6 +36,16 @@ export interface Poem {
   annotation?: string;
   section?: string;
   chapter?: string;
+  popularity_score?: number;
+  rank_metrics?: RankMetrics | null;
+}
+
+export interface RankMetrics {
+  baidu?: number;
+  so360?: number;
+  google?: number;
+  bing?: number;
+  bing_en?: number;
 }
 
 export interface Author {
@@ -116,6 +126,9 @@ export interface Work {
   content_traditional: string[];
   content_simplified: string[];
   tags?: string[];
+  popularity_score?: number;
+  rank_metrics?: RankMetrics | null;
+  rank_source?: string | null;
   word_count?: number;
   line_count?: number;
 }
@@ -160,6 +173,38 @@ export async function getRandomPoem(): Promise<Poem> {
   if (!res.ok) throw new Error('Failed to fetch random poem');
   const json = await res.json();
   return workToPoem(json.data);
+}
+
+export async function getPopularWorks(
+  kind: "works" | "poetry" | "ci" | "intro" = "works",
+  page = 1,
+  pageSize = 10,
+  authorId?: string
+): Promise<PaginatedResponse<Work>> {
+  const params = new URLSearchParams({
+    kind,
+    page: page.toString(),
+    page_size: pageSize.toString(),
+  });
+  if (authorId) params.set("author_id", authorId);
+  const res = await fetch(`${API_BASE}/api/works/popular?${params}`);
+  if (!res.ok) throw new Error("Failed to fetch popular works");
+  const json = await res.json();
+  return json.data;
+}
+
+export async function getPopularPoems(
+  kind: "works" | "poetry" | "ci" | "intro" = "works",
+  page = 1,
+  pageSize = 10,
+  authorId?: string
+): Promise<PaginatedResponse<Poem>> {
+  const data = await getPopularWorks(kind, page, pageSize, authorId);
+  return { ...data, items: data.items.map(workToPoem) };
+}
+
+export async function getAuthorPopularPoems(authorId: string, page = 1, pageSize = 10): Promise<PaginatedResponse<Poem>> {
+  return getPopularPoems("works", page, pageSize, authorId);
 }
 
 export async function searchPoems(q: string, page = 1): Promise<PaginatedResponse<Poem>> {
@@ -297,5 +342,7 @@ export function workToPoem(work: Work): Poem {
     poem_type: work.genre,
     form_type: work.form_type || work.rhythmic || null,
     tags: work.tags || [],
+    popularity_score: work.popularity_score || 0,
+    rank_metrics: work.rank_metrics || null,
   };
 }

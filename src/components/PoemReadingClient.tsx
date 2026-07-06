@@ -20,11 +20,20 @@ interface PoemData {
   tags: string[];
 }
 
-interface PoemReadingClientProps {
-  poem: PoemData;
+interface RelatedPoemData {
+  id: string;
+  title: string;
+  title_simplified?: string | null;
+  author: string;
+  dynasty: string;
 }
 
-export default function PoemReadingClient({ poem }: PoemReadingClientProps) {
+interface PoemReadingClientProps {
+  poem: PoemData;
+  relatedPoems?: RelatedPoemData[];
+}
+
+export default function PoemReadingClient({ poem, relatedPoems = [] }: PoemReadingClientProps) {
   const { language, toggleLanguage } = useLanguage();
   const { collectionIds, addToCollection, removeFromCollection, addToHistory } = useCollectionStore();
   const { fontSize, setFontSize } = usePreferencesStore();
@@ -161,9 +170,25 @@ export default function PoemReadingClient({ poem }: PoemReadingClientProps) {
           <section className="rounded-lg border border-[#e8e4de] bg-white p-5">
             <h2 className="mb-3 flex items-center gap-2 text-lg font-bold text-[#2d2a26]">
               <BookOpen className="h-5 w-5 text-[#8b4513]" />
-              继续探索
+              热度相关推荐
             </h2>
             <div className="grid gap-2 text-sm">
+              {relatedPoems.map((related) => {
+                const relatedTitle =
+                  language === "simplified" && related.title_simplified
+                    ? displayText(related.title_simplified, language)
+                    : displayText(related.title, language);
+                return (
+                  <Link
+                    key={related.id}
+                    href={`/poems/${related.id}`}
+                    className="rounded-lg bg-[#faf8f5] px-3 py-2 text-[#6b6b6b] hover:text-[#8b4513]"
+                  >
+                    <span className="block font-medium text-[#2d2a26]">{relatedTitle}</span>
+                    <span>{displayText(related.author, language)} · {displayText(related.dynasty, language)}</span>
+                  </Link>
+                );
+              })}
               <Link href={`/poems?dynasty=${encodeURIComponent(poem.dynasty)}`} className="rounded-lg bg-[#faf8f5] px-3 py-2 text-[#6b6b6b] hover:text-[#8b4513]">
                 同朝代作品：{readableDynasty}
               </Link>

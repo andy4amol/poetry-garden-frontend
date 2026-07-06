@@ -2,7 +2,7 @@
 
 import { useState, useEffect, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { getPoems, searchPoems, getDynasties, Poem, Dynasty } from "@/lib/api";
+import { getPoems, searchPoems, getDynasties, getPopularPoems, Poem, Dynasty } from "@/lib/api";
 import PoemCard from "@/components/PoemCard";
 import SearchBar from "@/components/SearchBar";
 
@@ -26,6 +26,9 @@ function DiscoverContent() {
   const [dynasty, setDynasty] = useState(initialDynasty);
   const [poemType, setPoemType] = useState(initialType);
   const [poems, setPoems] = useState<Poem[]>([]);
+  const [popularIntro, setPopularIntro] = useState<Poem[]>([]);
+  const [popularPoetry, setPopularPoetry] = useState<Poem[]>([]);
+  const [popularCi, setPopularCi] = useState<Poem[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -40,6 +43,24 @@ function DiscoverContent() {
       }
     }
     fetchDynasties();
+  }, []);
+
+  useEffect(() => {
+    async function fetchPopular() {
+      try {
+        const [intro, poetry, ci] = await Promise.all([
+          getPopularPoems("intro", 1, 4),
+          getPopularPoems("poetry", 1, 4),
+          getPopularPoems("ci", 1, 4),
+        ]);
+        setPopularIntro(intro.items);
+        setPopularPoetry(poetry.items);
+        setPopularCi(ci.items);
+      } catch (e) {
+        console.error("Failed to fetch popular poems:", e);
+      }
+    }
+    fetchPopular();
   }, []);
 
   useEffect(() => {
@@ -160,6 +181,31 @@ function DiscoverContent() {
       {/* Results */}
       <main className="py-12 px-6">
         <div className="max-w-6xl mx-auto">
+          {!initialQuery && page === 1 && !loading && (
+            <section id="popular" className="mb-12">
+              <div className="mb-6">
+                <p className="text-sm font-semibold tracking-[0.14em] text-[#8b4513]">POPULAR</p>
+                <h2 className="text-2xl font-bold text-[#2d2a26]">热度发现</h2>
+              </div>
+              <div className="grid gap-6 lg:grid-cols-3">
+                {[
+                  { title: "入门必读", items: popularIntro },
+                  { title: "热门诗词", items: popularPoetry },
+                  { title: "热门宋词", items: popularCi },
+                ].map((group) => (
+                  <div key={group.title}>
+                    <h3 className="mb-3 text-lg font-bold text-[#2d2a26]">{group.title}</h3>
+                    <div className="grid gap-3">
+                      {group.items.map((poem) => (
+                        <PoemCard key={poem.id} poem={poem} compact />
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
           {loading ? (
             <div className="flex justify-center py-20">
               <div className="animate-pulse text-[#6b6b6b]">加载中...</div>

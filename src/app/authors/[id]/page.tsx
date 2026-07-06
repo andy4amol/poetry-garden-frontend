@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { BookOpen, Feather, Library } from "lucide-react";
-import { getAuthor, getAuthorPoems, POEM_TYPE_NAMES } from "@/lib/api";
+import { getAuthor, getAuthorPoems, getAuthorPopularPoems, POEM_TYPE_NAMES } from "@/lib/api";
 import PoemCard from "@/components/PoemCard";
 import LocalizedText from "@/components/LocalizedText";
 
@@ -29,8 +29,12 @@ export default async function AuthorDetailPage({
     notFound();
   }
 
-  const poemsData = await getAuthorPoems(id, page, 20);
+  const [poemsData, popularData] = await Promise.all([
+    getAuthorPoems(id, page, 20),
+    page === 1 ? getAuthorPopularPoems(id, 1, 3).catch(() => null) : Promise.resolve(null),
+  ]);
   const visibleTypes = Array.from(new Set(poemsData.items.map((poem) => poem.poem_type).filter(Boolean)));
+  const representativePoems = popularData?.items || [];
 
   return (
     <div className="min-h-screen bg-[#faf8f5]">
@@ -95,6 +99,20 @@ export default async function AuthorDetailPage({
 
       <main className="py-8 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto">
+          {representativePoems.length > 0 && (
+            <section className="mb-10">
+              <h2 className="mb-5 flex items-center gap-2 text-2xl font-bold text-[#2d2a26]">
+                <Feather className="h-6 w-6 text-[#8b4513]" />
+                代表作
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {representativePoems.map((poem) => (
+                  <PoemCard key={poem.id} poem={poem} />
+                ))}
+              </div>
+            </section>
+          )}
+
           <h2 className="mb-5 flex items-center gap-2 text-2xl font-bold text-[#2d2a26]">
             <BookOpen className="h-6 w-6 text-[#8b4513]" />
             全部作品

@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { BookOpen, Feather, Library, Sparkles, UserRound } from "lucide-react";
-import { getRandomPoem } from "@/lib/api";
+import { getPopularPoems } from "@/lib/api";
 import SearchBar from "@/components/SearchBar";
 import FeaturedPoemCard from "@/components/FeaturedPoemCard";
 import HomePersonalShelf from "@/components/HomePersonalShelf";
+import PoemCard from "@/components/PoemCard";
 
 export const runtime = "edge";
 export const revalidate = 3600;
@@ -31,17 +32,22 @@ const quickTopics = [
   { label: "李白", href: "/search?q=%E6%9D%8E%E7%99%BD" },
 ];
 
-async function getFeaturedPoem() {
+async function getHomePopular() {
   try {
-    const poem = await getRandomPoem();
-    return poem;
+    const [intro, poetry, ci] = await Promise.all([
+      getPopularPoems("intro", 1, 6),
+      getPopularPoems("poetry", 1, 6),
+      getPopularPoems("ci", 1, 6),
+    ]);
+    return { intro: intro.items, poetry: poetry.items, ci: ci.items };
   } catch {
-    return null;
+    return { intro: [], poetry: [], ci: [] };
   }
 }
 
 export default async function Home() {
-  const featuredPoem = await getFeaturedPoem();
+  const popular = await getHomePopular();
+  const featuredPoem = popular.intro[0] || popular.poetry[0] || popular.ci[0] || null;
 
   return (
     <div className="min-h-screen bg-[#faf8f5]">
@@ -81,8 +87,8 @@ export default async function Home() {
                   <p className="text-sm font-semibold tracking-[0.14em] text-[#8b4513]">TODAY</p>
                   <h2 className="text-2xl font-bold text-[#2d2a26]">今日推荐</h2>
                 </div>
-                <Link href="/discover" className="text-sm text-[#8b4513] hover:text-[#6d3610]">
-                  换个方向
+                <Link href="/discover#popular" className="text-sm text-[#8b4513] hover:text-[#6d3610]">
+                  看热门
                 </Link>
               </div>
               <FeaturedPoemCard poem={featuredPoem} />
@@ -96,6 +102,40 @@ export default async function Home() {
       </section>
 
       <HomePersonalShelf />
+
+      {(popular.poetry.length > 0 || popular.ci.length > 0 || popular.intro.length > 1) && (
+        <section id="popular" className="py-14 px-4 sm:px-6">
+          <div className="max-w-6xl mx-auto">
+            <div className="mb-8">
+              <p className="text-sm font-semibold tracking-[0.14em] text-[#8b4513]">POPULAR</p>
+              <h2 className="text-3xl font-bold text-[#2d2a26]">热度推荐</h2>
+              <p className="mt-2 text-[#6b6b6b]">根据搜索引擎热度整理，先读更容易遇见的经典。</p>
+            </div>
+
+            <div className="grid gap-8 lg:grid-cols-3">
+              {[
+                { title: "入门必读", href: "/discover?kind=intro", items: popular.intro.slice(1, 4) },
+                { title: "热门诗词", href: "/poems?type=shi", items: popular.poetry.slice(0, 3) },
+                { title: "热门宋词", href: "/poems?type=ci", items: popular.ci.slice(0, 3) },
+              ].map((section) => (
+                <div key={section.title}>
+                  <div className="mb-4 flex items-center justify-between gap-3">
+                    <h3 className="text-xl font-bold text-[#2d2a26]">{section.title}</h3>
+                    <Link href={section.href} className="text-sm text-[#8b4513] hover:text-[#6d3610]">
+                      更多
+                    </Link>
+                  </div>
+                  <div className="grid gap-3">
+                    {section.items.map((poem) => (
+                      <PoemCard key={poem.id} poem={poem} compact />
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="py-14 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto">
