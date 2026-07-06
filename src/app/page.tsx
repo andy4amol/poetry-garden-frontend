@@ -1,17 +1,34 @@
 import Link from "next/link";
+import { BookOpen, Feather, Library, Sparkles, UserRound } from "lucide-react";
 import { getRandomPoem } from "@/lib/api";
 import SearchBar from "@/components/SearchBar";
 import FeaturedPoemCard from "@/components/FeaturedPoemCard";
+import HomePersonalShelf from "@/components/HomePersonalShelf";
 
 export const runtime = "edge";
 export const revalidate = 3600;
 
 const dynastyHighlights = [
-  { id: "tang", name: "Tang", name_zh: "唐代", color: "from-amber-100 to-orange-50", period: "618-907" },
-  { id: "song", name: "Song", name_zh: "宋代", color: "from-green-100 to-emerald-50", period: "960-1279" },
-  { id: "yuan", name: "Yuan", name_zh: "元代", color: "from-blue-100 to-cyan-50", period: "1271-1368" },
-  { id: "ming", name: "Ming", name_zh: "明代", color: "from-red-100 to-rose-50", period: "1368-1644" },
-  { id: "qing", name: "Qing", name_zh: "清代", color: "from-purple-100 to-violet-50", period: "1644-1912" },
+  { id: "唐", name: "Tang", name_zh: "唐代", period: "618-907" },
+  { id: "宋", name: "Song", name_zh: "宋代", period: "960-1279" },
+  { id: "元", name: "Yuan", name_zh: "元代", period: "1271-1368" },
+  { id: "明", name: "Ming", name_zh: "明代", period: "1368-1644" },
+  { id: "清", name: "Qing", name_zh: "清代", period: "1644-1912" },
+];
+
+const primaryEntrances = [
+  { href: "/discover", title: "随心发现", desc: "按朝代、体裁和关键词慢慢找。", icon: Sparkles },
+  { href: "/poems?type=shi", title: "读诗", desc: "唐诗、古体、近体，一处浏览。", icon: Feather },
+  { href: "/poems?type=ci", title: "读词", desc: "从词牌与作者进入宋词世界。", icon: BookOpen },
+  { href: "/classical", title: "读典籍", desc: "四书五经、蒙学与古文选本。", icon: Library },
+];
+
+const quickTopics = [
+  { label: "春", href: "/search?q=%E6%98%A5" },
+  { label: "月", href: "/search?q=%E6%9C%88" },
+  { label: "山水", href: "/search?q=%E5%B1%B1%E6%B0%B4" },
+  { label: "思乡", href: "/search?q=%E6%80%9D%E4%B9%A1" },
+  { label: "李白", href: "/search?q=%E6%9D%8E%E7%99%BD" },
 ];
 
 async function getFeaturedPoem() {
@@ -28,78 +45,112 @@ export default async function Home() {
 
   return (
     <div className="min-h-screen bg-[#faf8f5]">
-      {/* Hero Section */}
-      <section className="relative py-24 px-6 overflow-hidden">
-        <div className="max-w-4xl mx-auto text-center">
-          <h1 className="text-5xl md:text-7xl font-bold text-[#2d2a26] mb-6 animate-fade-in">
-            古诗词
-          </h1>
-          <p className="text-xl md:text-2xl text-[#6b6b6b] mb-12 animate-fade-in stagger-1">
-            中华诗词全集
-          </p>
-          <div className="animate-fade-in stagger-2">
-            <SearchBar placeholder="搜索诗词..." />
+      <section className="px-4 sm:px-6 py-12 md:py-16 bg-white border-b border-[#e8e4de]">
+        <div className="max-w-6xl mx-auto grid gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
+          <div>
+            <p className="text-sm font-semibold tracking-[0.18em] text-[#8b4513] mb-4">
+              CHINESE POETRY GARDEN
+            </p>
+            <h1 className="text-4xl md:text-6xl font-bold leading-tight text-[#2d2a26]">
+              找一首诗，
+              <span className="block">安静读完。</span>
+            </h1>
+            <p className="mt-6 text-lg text-[#6b6b6b] max-w-2xl">
+              从搜索、推荐、朝代和典籍进入，把诗词花园用成一个日常阅读空间。
+            </p>
+            <div className="mt-8">
+              <SearchBar placeholder="搜索诗词、作者、典籍..." />
+            </div>
+            <div className="mt-5 flex flex-wrap gap-2">
+              {quickTopics.map((topic) => (
+                <Link
+                  key={topic.label}
+                  href={topic.href}
+                  className="rounded-full border border-[#e8e4de] bg-[#faf8f5] px-4 py-2 text-sm text-[#6b6b6b] hover:border-[#8b4513] hover:text-[#8b4513]"
+                >
+                  {topic.label}
+                </Link>
+              ))}
+            </div>
           </div>
+
+          {featuredPoem ? (
+            <div>
+              <div className="mb-4 flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-semibold tracking-[0.14em] text-[#8b4513]">TODAY</p>
+                  <h2 className="text-2xl font-bold text-[#2d2a26]">今日推荐</h2>
+                </div>
+                <Link href="/discover" className="text-sm text-[#8b4513] hover:text-[#6d3610]">
+                  换个方向
+                </Link>
+              </div>
+              <FeaturedPoemCard poem={featuredPoem} />
+            </div>
+          ) : (
+            <div className="rounded-lg border border-[#e8e4de] bg-[#faf8f5] p-8 text-[#6b6b6b]">
+              今日推荐暂时不可用，可以先从搜索或分类开始。
+            </div>
+          )}
         </div>
       </section>
 
-      {/* Featured Poem Section */}
-      {featuredPoem && (
-        <section className="py-16 px-6 bg-white border-y border-[#e8e4de]">
-          <div className="max-w-4xl mx-auto">
-            <div className="text-center mb-8">
-              <span className="text-sm uppercase tracking-widest text-[#8b4513]">
-                精选诗词
-              </span>
-              <h2 className="text-3xl font-bold text-[#2d2a26] mt-2">
-                今日推荐
-              </h2>
-            </div>
+      <HomePersonalShelf />
 
-            <FeaturedPoemCard poem={featuredPoem} />
-          </div>
-        </section>
-      )}
-
-      {/* Dynasty Highlights */}
-      <section className="py-20 px-6">
+      <section className="py-14 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-12">
-            <span className="text-sm uppercase tracking-widest text-[#8b4513]">
-              探索
-            </span>
-            <h2 className="text-3xl md:text-4xl font-bold text-[#2d2a26] mt-2">
-              历代诗词
-            </h2>
+          <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-sm font-semibold tracking-[0.14em] text-[#8b4513]">START</p>
+              <h2 className="text-3xl font-bold text-[#2d2a26]">从哪里开始读</h2>
+            </div>
+            <Link href="/collections" className="inline-flex items-center gap-2 text-sm text-[#8b4513] hover:text-[#6d3610]">
+              <UserRound className="h-4 w-4" />
+              我的收藏与历史
+            </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
-            {dynastyHighlights.map((dynasty, index) => (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {primaryEntrances.map((item) => (
               <Link
-                key={dynasty.id}
-                href={`/discover?dynasty=${dynasty.id}`}
-                className={`block animate-fade-in stagger-${index + 1}`}
+                key={item.href}
+                href={item.href}
+                className="group rounded-lg border border-[#e8e4de] bg-white p-5 hover:border-[#8b4513] hover:shadow-md"
               >
-                <div
-                  className={`rounded-xl p-6 h-full bg-gradient-to-br ${dynasty.color} border border-[#e8e4de] hover:shadow-lg hover:scale-105 transition-all duration-300`}
-                >
-                  <h3 className="text-2xl font-bold text-[#2d2a26] mb-1">
-                    {dynasty.name_zh}
-                  </h3>
-                  <p className="text-[#6b6b6b] text-sm mb-2">
-                    {dynasty.name}
-                  </p>
-                  <p className="text-xs text-[#8b4513]">
-                    {dynasty.period}
-                  </p>
+                <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-lg bg-[#faf8f5] text-[#8b4513]">
+                  <item.icon className="h-5 w-5" />
                 </div>
+                <h3 className="text-xl font-bold text-[#2d2a26] group-hover:text-[#8b4513]">{item.title}</h3>
+                <p className="mt-2 text-sm leading-6 text-[#6b6b6b]">{item.desc}</p>
               </Link>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Footer */}
+      <section className="py-14 px-4 sm:px-6 bg-white border-y border-[#e8e4de]">
+        <div className="max-w-6xl mx-auto">
+          <div className="mb-8">
+            <p className="text-sm font-semibold tracking-[0.14em] text-[#8b4513]">DYNASTY</p>
+            <h2 className="text-3xl font-bold text-[#2d2a26]">按朝代进入</h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
+            {dynastyHighlights.map((dynasty) => (
+              <Link
+                key={dynasty.id}
+                href={`/poems?dynasty=${encodeURIComponent(dynasty.id)}`}
+                className="block rounded-lg border border-[#e8e4de] bg-[#faf8f5] p-5 hover:border-[#8b4513] hover:bg-white hover:shadow-sm"
+              >
+                <h3 className="text-2xl font-bold text-[#2d2a26] mb-1">{dynasty.name_zh}</h3>
+                <p className="text-[#6b6b6b] text-sm mb-2">{dynasty.name}</p>
+                <p className="text-xs text-[#8b4513]">{dynasty.period}</p>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <footer className="py-12 px-6 bg-[#2d2a26] text-white">
         <div className="max-w-4xl mx-auto text-center">
           <p className="text-lg mb-4">古诗词 · Chinese Poetry</p>

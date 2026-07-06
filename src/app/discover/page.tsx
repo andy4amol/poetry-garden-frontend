@@ -126,9 +126,9 @@ function DiscoverContent() {
             {dynasties.map((d) => (
               <button
                 key={d.id}
-                onClick={() => handleDynastyChange(d.id.toString())}
+                onClick={() => handleDynastyChange(d.name)}
                 className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  dynasty === d.id.toString()
+                  dynasty === d.name
                     ? "bg-[#8b4513] text-white"
                     : "bg-white text-[#6b6b6b] border border-[#e8e4de] hover:border-[#8b4513] hover:text-[#8b4513]"
                 }`}

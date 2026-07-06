@@ -15,7 +15,7 @@ export default function FeaturedPoemCard({ poem }: FeaturedPoemCardProps) {
 
   return (
     <Link href={`/poems/${poem.id}`} className="block group">
-      <article className="bg-[#faf8f5] rounded-xl p-8 md:p-12 hover:shadow-lg transition-all duration-300 border border-[#e8e4de]">
+      <article className="bg-[#faf8f5] rounded-lg p-8 md:p-12 hover:shadow-lg transition-all duration-300 border border-[#e8e4de]">
         <header className="text-center mb-8">
           <h3 className="text-3xl font-bold text-[#2d2a26] mb-3 group-hover:text-[#8b4513] transition-colors">
             {displayPoemTitle(poem, language)}

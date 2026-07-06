@@ -29,9 +29,9 @@ export default function DynastyFilter({
       {dynasties.map((dynasty) => (
         <Link
           key={dynasty.id}
-          href={`${baseUrl}?dynasty=${dynasty.id}`}
+          href={`${baseUrl}?dynasty=${encodeURIComponent(dynasty.name)}`}
           className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-            currentDynasty === dynasty.id.toString()
+            currentDynasty === dynasty.name
               ? "bg-[#8b4513] text-white"
               : "bg-[#faf8f5] text-[#6b6b6b] hover:bg-[#e8e4de]"
           }`}

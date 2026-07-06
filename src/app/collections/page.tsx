@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { Cloud, Clock, Heart, LogIn } from "lucide-react";
 import { useCollectionStore, useAuthStore } from "@/lib/store";
 import { getPoem } from "@/lib/api";
 import { Poem } from "@/lib/api";
@@ -50,14 +51,36 @@ export default function CollectionsPage() {
       {/* Header */}
       <div className="bg-white border-b border-[#e8e4de] py-8 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto">
+          <p className="text-sm font-semibold tracking-[0.14em] text-[#8b4513] mb-3 text-center">MY GARDEN</p>
           <h1 className="text-3xl sm:text-4xl font-bold text-[#2d2a26] mb-2 text-center">
-            我的收藏
+            我的阅读
           </h1>
           <p className="text-[#6b6b6b] text-center">
-            您收藏的诗词和阅读历史
+            收藏、阅读历史和偏好会先保存在这台设备上
           </p>
         </div>
       </div>
+
+      {!isAuthenticated && (
+        <div className="bg-[#f5f0e8] border-b border-[#e8e4de] px-4 sm:px-6 py-4">
+          <div className="max-w-6xl mx-auto flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3 text-[#6b6b6b]">
+              <Cloud className="mt-1 h-5 w-5 text-[#8b4513]" />
+              <div>
+                <p className="font-semibold text-[#2d2a26]">同步收藏与偏好</p>
+                <p className="text-sm">未登录也可以完整阅读；登录后可逐步支持跨设备同步。</p>
+              </div>
+            </div>
+            <Link
+              href="/login"
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#8b4513] px-4 py-2 text-sm font-medium text-white hover:bg-[#6d3610]"
+            >
+              <LogIn className="h-4 w-4" />
+              登录同步
+            </Link>
+          </div>
+        </div>
+      )}
 
       {/* Tabs */}
       <div className="bg-white border-b border-[#e8e4de] px-4 sm:px-6">
@@ -71,7 +94,10 @@ export default function CollectionsPage() {
                   : "border-transparent text-[#6b6b6b] hover:text-[#8b4513]"
               }`}
             >
-              收藏 ({collectionIds.length})
+              <span className="inline-flex items-center gap-2">
+                <Heart className="h-4 w-4" />
+                收藏 ({collectionIds.length})
+              </span>
             </button>
             <button
               onClick={() => setActiveTab("history")}
@@ -81,7 +107,10 @@ export default function CollectionsPage() {
                   : "border-transparent text-[#6b6b6b] hover:text-[#8b4513]"
               }`}
             >
-              阅读历史 ({readingHistory.length})
+              <span className="inline-flex items-center gap-2">
+                <Clock className="h-4 w-4" />
+                阅读历史 ({readingHistory.length})
+              </span>
             </button>
           </div>
         </div>

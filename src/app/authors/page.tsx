@@ -19,7 +19,7 @@ export default async function AuthorsPage({ searchParams }: PageProps) {
   const dynasty = params.dynasty || "";
 
   const [authors, dynasties] = await Promise.all([
-    getAuthors(dynasty ? parseInt(dynasty, 10) : undefined),
+    getAuthors(dynasty || undefined),
     getDynasties(),
   ]);
 
@@ -69,9 +69,9 @@ export default async function AuthorsPage({ searchParams }: PageProps) {
             {dynasties.map((d) => (
               <Link
                 key={d.id}
-                href={`/authors?dynasty=${d.id}`}
+                href={`/authors?dynasty=${encodeURIComponent(d.name)}`}
                 className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  dynasty === d.id.toString()
+                  dynasty === d.name
                     ? "bg-[#8b4513] text-white"
                     : "bg-[#faf8f5] text-[#6b6b6b] hover:bg-[#e8e4de]"
                 }`}

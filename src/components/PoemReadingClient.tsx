@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { Heart, AlignCenter } from "lucide-react";
-import { useCollectionStore } from "@/lib/store";
+import { useEffect } from "react";
+import Link from "next/link";
+import { BookOpen, Heart, Languages, Minus, Plus, Search, UserRound } from "lucide-react";
+import { FontSize, useCollectionStore, usePreferencesStore } from "@/lib/store";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { displayText } from "@/lib/display";
 
@@ -14,6 +15,7 @@ interface PoemData {
   author: { id: string; name: string; bio?: string | null } | null;
   content: string[];
   content_simplified?: string[] | null;
+  poem_type?: string;
   form_type?: string | null;
   tags: string[];
 }
@@ -24,8 +26,8 @@ interface PoemReadingClientProps {
 
 export default function PoemReadingClient({ poem }: PoemReadingClientProps) {
   const { language, toggleLanguage } = useLanguage();
-  const { collectionIds, addToCollection, removeFromCollection } = useCollectionStore();
-  const [showPinyin, setShowPinyin] = useState(false);
+  const { collectionIds, addToCollection, removeFromCollection, addToHistory } = useCollectionStore();
+  const { fontSize, setFontSize } = usePreferencesStore();
 
   const isCollected = collectionIds.includes(poem.id);
   const displayContent =
@@ -36,6 +38,17 @@ export default function PoemReadingClient({ poem }: PoemReadingClientProps) {
     language === "simplified" && poem.title_simplified
       ? displayText(poem.title_simplified, language)
       : displayText(poem.title, language);
+  const readableAuthor = displayText(poem.author?.name || "佚名", language);
+  const readableDynasty = displayText(poem.dynasty, language);
+  const fontSizeClass: Record<FontSize, string> = {
+    small: "text-xl",
+    medium: "text-2xl",
+    large: "text-3xl",
+  };
+
+  useEffect(() => {
+    addToHistory(poem.id);
+  }, [addToHistory, poem.id]);
 
   const handleCollect = () => {
     if (isCollected) {
@@ -45,44 +58,61 @@ export default function PoemReadingClient({ poem }: PoemReadingClientProps) {
     }
   };
 
+  const cycleFontSize = (direction: "up" | "down") => {
+    const sizes: FontSize[] = ["small", "medium", "large"];
+    const index = sizes.indexOf(fontSize);
+    const nextIndex = direction === "up" ? Math.min(sizes.length - 1, index + 1) : Math.max(0, index - 1);
+    setFontSize(sizes[nextIndex]);
+  };
+
   return (
-    <div className="min-h-screen bg-ricePaper">
-      <div className="fixed right-4 top-24 z-50 flex flex-col gap-2">
+    <div className="min-h-screen bg-[#faf8f5]">
+      <div className="fixed inset-x-0 bottom-0 z-50 border-t border-[#e8e4de] bg-white/95 px-3 py-2 backdrop-blur md:inset-x-auto md:bottom-auto md:right-4 md:top-24 md:border md:rounded-lg md:flex md:flex-col md:gap-2">
+        <div className="mx-auto grid max-w-md grid-cols-4 gap-2 md:flex md:flex-col">
         <button
           onClick={toggleLanguage}
-          className="p-3 bg-white ink-border rounded-full hover:border-vermillion transition-colors"
+          className="min-h-11 min-w-11 rounded-lg border border-[#e8e4de] bg-white p-3 text-[#6b6b6b] hover:border-[#8b4513] hover:text-[#8b4513]"
           title="切换简/繁体"
         >
-          <span className="text-xs font-bold">{language === "traditional" ? "简" : "繁"}</span>
+          <Languages className="mx-auto h-4 w-4" />
         </button>
         <button
-          onClick={() => setShowPinyin(!showPinyin)}
-          className="p-3 bg-white ink-border rounded-full hover:border-vermillion transition-colors"
-          title="显示/隐藏拼音"
+          onClick={() => cycleFontSize("down")}
+          className="min-h-11 min-w-11 rounded-lg border border-[#e8e4de] bg-white p-3 text-[#6b6b6b] hover:border-[#8b4513] hover:text-[#8b4513] disabled:opacity-40"
+          disabled={fontSize === "small"}
+          title="缩小字号"
         >
-          <AlignCenter className="w-4 h-4" />
+          <Minus className="mx-auto h-4 w-4" />
         </button>
         <button
-          onClick={handleCollect}
-          className="p-3 bg-white ink-border rounded-full hover:border-vermillion transition-colors"
-          title={isCollected ? "取消收藏" : "收藏"}
+          onClick={() => cycleFontSize("up")}
+          className="min-h-11 min-w-11 rounded-lg border border-[#e8e4de] bg-white p-3 text-[#6b6b6b] hover:border-[#8b4513] hover:text-[#8b4513] disabled:opacity-40"
+          disabled={fontSize === "large"}
+          title="放大字号"
         >
-          <Heart className={`w-4 h-4 ${isCollected ? "fill-vermillion text-vermillion" : ""}`} />
+          <Plus className="mx-auto h-4 w-4" />
         </button>
+          <button
+            onClick={handleCollect}
+            className="min-h-11 min-w-11 rounded-lg border border-[#e8e4de] bg-white p-3 text-[#6b6b6b] hover:border-[#8b4513] hover:text-[#8b4513]"
+            title={isCollected ? "取消收藏" : "收藏"}
+          >
+            <Heart className={`mx-auto h-4 w-4 ${isCollected ? "fill-[#8b4513] text-[#8b4513]" : ""}`} />
+          </button>
+        </div>
       </div>
 
-      <div className="max-w-2xl mx-auto px-4 py-16">
-        <article className="bg-white rounded-xl p-8 md:p-12 ink-border">
-          <h1 className="text-4xl font-serif text-center text-vermillion mb-4">
+      <main className="mx-auto max-w-6xl px-4 py-8 pb-24 sm:px-6 md:py-12">
+        <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
+        <article className="bg-white rounded-lg border border-[#e8e4de] p-6 md:p-12">
+          <div className="mb-10 text-center">
+          <h1 className="text-4xl font-serif text-center text-[#8b4513] mb-4">
             {title}
           </h1>
 
-          <div className="text-center mb-12">
-            <p className="text-lg text-ink-500">
-              {displayText(poem.author?.name || "佚名", language)}
-            </p>
-            <p className="text-sm text-ink-400">
-              {displayText(poem.dynasty, language)}
+            <p className="text-lg text-[#6b6b6b]">{readableAuthor}</p>
+            <p className="text-sm text-[#888]">
+              {readableDynasty}
               {poem.form_type ? ` · ${displayText(poem.form_type, language)}` : ""}
             </p>
           </div>
@@ -90,35 +120,65 @@ export default function PoemReadingClient({ poem }: PoemReadingClientProps) {
           <div className="space-y-6 text-center">
             {displayContent.map((line, idx) => (
               <div key={idx}>
-                <p className="text-2xl poetry-text">
+                <p className={`${fontSizeClass[fontSize]} leading-loose tracking-normal text-[#2d2a26]`}>
                   {displayText(line, language)}
                 </p>
-                {showPinyin && <p className="text-ink-400 text-sm mt-1">pīnyīn</p>}
               </div>
             ))}
           </div>
 
           {poem.tags.length > 0 && (
-            <div className="flex flex-wrap justify-center gap-2 mt-12 pt-8 border-t border-ink-100">
+            <div className="flex flex-wrap justify-center gap-2 mt-12 pt-8 border-t border-[#e8e4de]">
               {poem.tags.map((tag) => (
-                <span
+                <Link
                   key={tag}
-                  className="px-3 py-1 text-sm bg-ricePaper-100 text-ink-500 rounded-full"
+                  href={`/search?q=${encodeURIComponent(tag)}`}
+                  className="px-3 py-1 text-sm bg-[#faf8f5] text-[#6b6b6b] rounded-full hover:text-[#8b4513]"
                 >
                   {displayText(tag, language)}
-                </span>
+                </Link>
               ))}
             </div>
           )}
         </article>
 
-        {poem.author?.bio && (
-          <div className="mt-8 bg-white rounded-xl p-6 ink-border">
-            <h3 className="text-lg font-serif text-ink-800 mb-2">作者简介</h3>
-            <p className="text-ink-600">{displayText(poem.author.bio, language)}</p>
-          </div>
-        )}
-      </div>
+        <aside className="space-y-4">
+          {poem.author?.bio && (
+            <section className="rounded-lg border border-[#e8e4de] bg-white p-5">
+              <h2 className="mb-3 flex items-center gap-2 text-lg font-bold text-[#2d2a26]">
+                <UserRound className="h-5 w-5 text-[#8b4513]" />
+                作者简介
+              </h2>
+              <p className="text-sm leading-7 text-[#6b6b6b]">{displayText(poem.author.bio, language)}</p>
+              {poem.author.id && (
+                <Link href={`/authors/${poem.author.id}`} className="mt-4 inline-block text-sm text-[#8b4513] hover:text-[#6d3610]">
+                  查看全部作品
+                </Link>
+              )}
+            </section>
+          )}
+
+          <section className="rounded-lg border border-[#e8e4de] bg-white p-5">
+            <h2 className="mb-3 flex items-center gap-2 text-lg font-bold text-[#2d2a26]">
+              <BookOpen className="h-5 w-5 text-[#8b4513]" />
+              继续探索
+            </h2>
+            <div className="grid gap-2 text-sm">
+              <Link href={`/poems?dynasty=${encodeURIComponent(poem.dynasty)}`} className="rounded-lg bg-[#faf8f5] px-3 py-2 text-[#6b6b6b] hover:text-[#8b4513]">
+                同朝代作品：{readableDynasty}
+              </Link>
+              <Link href={`/poems?type=${encodeURIComponent(poem.poem_type || "")}`} className="rounded-lg bg-[#faf8f5] px-3 py-2 text-[#6b6b6b] hover:text-[#8b4513]">
+                同体裁作品
+              </Link>
+              <Link href={`/search?q=${encodeURIComponent(title)}`} className="rounded-lg bg-[#faf8f5] px-3 py-2 text-[#6b6b6b] hover:text-[#8b4513] flex items-center gap-2">
+                <Search className="h-4 w-4" />
+                搜索相关内容
+              </Link>
+            </div>
+          </section>
+        </aside>
+        </div>
+      </main>
     </div>
   );
 }

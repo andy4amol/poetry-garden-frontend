@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { getAuthor, getAuthorPoems, getPoems, Poem } from "@/lib/api";
+import { BookOpen, Feather, Library } from "lucide-react";
+import { getAuthor, getAuthorPoems, POEM_TYPE_NAMES } from "@/lib/api";
 import PoemCard from "@/components/PoemCard";
 import LocalizedText from "@/components/LocalizedText";
 
@@ -9,27 +10,8 @@ export const runtime = "edge";
 interface PageProps {
   params: Promise<{ id: string }>;
   searchParams: Promise<{
-    tab?: string;
     page?: string;
   }>;
-}
-
-async function getAllPoemTypes(authorId: string): Promise<{
-  shi: Poem[];
-  ci: Poem[];
-  prose: Poem[];
-}> {
-  const [shiData, ciData, proseData] = await Promise.all([
-    getPoems(1, 10, undefined, "shi"),
-    getPoems(1, 10, undefined, "ci"),
-    getPoems(1, 10, undefined, "prose"),
-  ]);
-
-  return {
-    shi: shiData.items,
-    ci: ciData.items,
-    prose: proseData.items,
-  };
 }
 
 export default async function AuthorDetailPage({
@@ -38,7 +20,6 @@ export default async function AuthorDetailPage({
 }: PageProps) {
   const { id } = await params;
   const searchParamsResolved = await searchParams;
-  const tab = searchParamsResolved.tab || "shi";
   const page = parseInt(searchParamsResolved.page || "1", 10);
 
   let author;
@@ -48,21 +29,11 @@ export default async function AuthorDetailPage({
     notFound();
   }
 
-  // For now, get poems - in a real app we'd filter by author_id
   const poemsData = await getAuthorPoems(id, page, 20);
-
-  // Get sample poems of different types
-  const poemTypes = await getAllPoemTypes(id);
-
-  const tabs = [
-    { id: "shi", label: "诗", count: poemTypes.shi.length },
-    { id: "ci", label: "词", count: poemTypes.ci.length },
-    { id: "prose", label: "文", count: poemTypes.prose.length },
-  ];
+  const visibleTypes = Array.from(new Set(poemsData.items.map((poem) => poem.poem_type).filter(Boolean)));
 
   return (
     <div className="min-h-screen bg-[#faf8f5]">
-      {/* Navigation */}
       <nav className="py-4 sm:py-6 px-4 sm:px-6 bg-white border-b border-[#e8e4de]">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <Link
@@ -80,9 +51,9 @@ export default async function AuthorDetailPage({
         </div>
       </nav>
 
-      {/* Author Header */}
       <div className="bg-white border-b border-[#e8e4de] py-8 px-4 sm:px-6">
         <div className="max-w-4xl mx-auto text-center">
+          <p className="text-sm font-semibold tracking-[0.14em] text-[#8b4513] mb-3">AUTHOR</p>
           <h1 className="text-3xl sm:text-4xl font-bold text-[#2d2a26] mb-2">
             <LocalizedText text={author.name} />
           </h1>
@@ -97,31 +68,37 @@ export default async function AuthorDetailPage({
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="bg-white border-b border-[#e8e4de] px-4 sm:px-6">
-        <div className="max-w-6xl mx-auto">
-          <div className="flex gap-1 overflow-x-auto">
-            {tabs.map((t) => (
+      <div className="bg-white border-b border-[#e8e4de] px-4 sm:px-6 py-4">
+        <div className="max-w-6xl mx-auto flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href={`/poems?dynasty=${encodeURIComponent(author.dynasty)}`}
+              className="inline-flex items-center gap-2 rounded-lg bg-[#faf8f5] px-4 py-2 text-sm text-[#6b6b6b] hover:text-[#8b4513]"
+            >
+              <Library className="h-4 w-4" />
+              <LocalizedText text={author.dynasty} />作品
+            </Link>
+            {visibleTypes.map((type) => (
               <Link
-                key={t.id}
-                href={`/authors/${id}?tab=${t.id}`}
-                className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
-                  tab === t.id
-                    ? "border-[#8b4513] text-[#8b4513]"
-                    : "border-transparent text-[#6b6b6b] hover:text-[#8b4513]"
-                }`}
+                key={type}
+                href={`/poems?type=${encodeURIComponent(type)}`}
+                className="inline-flex items-center gap-2 rounded-lg bg-[#faf8f5] px-4 py-2 text-sm text-[#6b6b6b] hover:text-[#8b4513]"
               >
-                {t.label}
-                <span className="ml-2 text-xs">({t.count})</span>
+                <Feather className="h-4 w-4" />
+                {POEM_TYPE_NAMES[type] || type}
               </Link>
             ))}
           </div>
+          <p className="text-sm text-[#6b6b6b]">共 {poemsData.total} 篇作品</p>
         </div>
       </div>
 
-      {/* Poems Grid */}
       <main className="py-8 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto">
+          <h2 className="mb-5 flex items-center gap-2 text-2xl font-bold text-[#2d2a26]">
+            <BookOpen className="h-6 w-6 text-[#8b4513]" />
+            全部作品
+          </h2>
           {poemsData.items.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {poemsData.items.map((poem) => (
@@ -142,7 +119,7 @@ export default async function AuthorDetailPage({
           <div className="max-w-6xl mx-auto flex justify-center gap-2">
             {page > 1 && (
               <Link
-                href={`/authors/${id}?tab=${tab}&page=${page - 1}`}
+                href={`/authors/${id}?page=${page - 1}`}
                 className="px-4 py-2 bg-white border border-[#e8e4de] rounded-lg text-[#6b6b6b] hover:border-[#8b4513] hover:text-[#8b4513] transition-colors"
               >
                 上一页
@@ -153,7 +130,7 @@ export default async function AuthorDetailPage({
             </span>
             {page < poemsData.total_pages && (
               <Link
-                href={`/authors/${id}?tab=${tab}&page=${page + 1}`}
+                href={`/authors/${id}?page=${page + 1}`}
                 className="px-4 py-2 bg-white border border-[#e8e4de] rounded-lg text-[#6b6b6b] hover:border-[#8b4513] hover:text-[#8b4513] transition-colors"
               >
                 下一页

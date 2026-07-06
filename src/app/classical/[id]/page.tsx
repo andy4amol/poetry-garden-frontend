@@ -2,9 +2,10 @@
 
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ChevronLeft, ChevronRight, Languages, Minus, Plus } from "lucide-react";
 import { BookNode, ContentCollection, getBookNode, getCollection } from "@/lib/api";
+import { FontSize, usePreferencesStore } from "@/lib/store";
 import { useLanguage } from "@/contexts/LanguageContext";
 
 export const runtime = "edge";
@@ -15,13 +16,20 @@ interface PageProps {
 
 export default function ClassicalDetailPage({ params }: PageProps) {
   const { id } = use(params);
+  const router = useRouter();
   const searchParams = useSearchParams();
   const requestedNodeId = searchParams.get("node");
   const [collection, setCollection] = useState<(ContentCollection & { root_nodes: BookNode[] }) | null>(null);
   const [selectedNode, setSelectedNode] = useState<BookNode | null>(null);
   const [loading, setLoading] = useState(true);
   const [nodeLoading, setNodeLoading] = useState(false);
-  const { language, convertText } = useLanguage();
+  const { language, toggleLanguage, convertText } = useLanguage();
+  const { fontSize, setFontSize } = usePreferencesStore();
+  const fontSizeClass: Record<FontSize, string> = {
+    small: "text-base",
+    medium: "text-lg",
+    large: "text-xl",
+  };
 
   useEffect(() => {
     getCollection(id)
@@ -45,9 +53,17 @@ export default function ClassicalDetailPage({ params }: PageProps) {
     setNodeLoading(true);
     try {
       setSelectedNode(await getBookNode(nodeId));
+      router.replace(`/classical/${id}?node=${encodeURIComponent(nodeId)}`, { scroll: false });
     } finally {
       setNodeLoading(false);
     }
+  };
+
+  const cycleFontSize = (direction: "up" | "down") => {
+    const sizes: FontSize[] = ["small", "medium", "large"];
+    const index = sizes.indexOf(fontSize);
+    const nextIndex = direction === "up" ? Math.min(sizes.length - 1, index + 1) : Math.max(0, index - 1);
+    setFontSize(sizes[nextIndex]);
   };
 
   if (loading) {
@@ -107,6 +123,31 @@ export default function ClassicalDetailPage({ params }: PageProps) {
         </aside>
 
         <article className="bg-white border border-[#e8e4de] rounded-lg p-5 sm:p-8">
+          <div className="sticky top-16 z-10 -mx-5 -mt-5 mb-6 flex items-center justify-end gap-2 border-b border-[#e8e4de] bg-white/95 px-5 py-3 backdrop-blur sm:-mx-8 sm:-mt-8 sm:px-8">
+            <button
+              onClick={toggleLanguage}
+              className="min-h-10 min-w-10 rounded-lg border border-[#e8e4de] p-2 text-[#6b6b6b] hover:border-[#8b4513] hover:text-[#8b4513]"
+              title={convertText("切换简繁")}
+            >
+              <Languages className="mx-auto h-4 w-4" />
+            </button>
+            <button
+              onClick={() => cycleFontSize("down")}
+              disabled={fontSize === "small"}
+              className="min-h-10 min-w-10 rounded-lg border border-[#e8e4de] p-2 text-[#6b6b6b] hover:border-[#8b4513] hover:text-[#8b4513] disabled:opacity-40"
+              title={convertText("缩小字号")}
+            >
+              <Minus className="mx-auto h-4 w-4" />
+            </button>
+            <button
+              onClick={() => cycleFontSize("up")}
+              disabled={fontSize === "large"}
+              className="min-h-10 min-w-10 rounded-lg border border-[#e8e4de] p-2 text-[#6b6b6b] hover:border-[#8b4513] hover:text-[#8b4513] disabled:opacity-40"
+              title={convertText("放大字号")}
+            >
+              <Plus className="mx-auto h-4 w-4" />
+            </button>
+          </div>
           {nodeLoading || !selectedNode ? (
             <div className="text-[#6b6b6b]">{convertText("加载章节...")}</div>
           ) : (
@@ -131,7 +172,7 @@ export default function ClassicalDetailPage({ params }: PageProps) {
 
               <div className="space-y-5">
                 {(selectedNode.paragraphs || []).map((paragraph) => (
-                  <p key={paragraph.id} className="text-lg leading-loose text-[#2d2a26] indent-8">
+                  <p key={paragraph.id} className={`${fontSizeClass[fontSize]} leading-loose text-[#2d2a26] indent-8`}>
                     {text(paragraph.text_traditional, paragraph.text_simplified)}
                   </p>
                 ))}

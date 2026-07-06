@@ -187,8 +187,8 @@ export async function getAuthor(id: string): Promise<Author> {
   return json.data;
 }
 
-export async function getAuthors(dynastyId?: number): Promise<Author[]> {
-  const params = dynastyId ? `?dynasty_id=${dynastyId}` : '';
+export async function getAuthors(dynasty?: string): Promise<Author[]> {
+  const params = dynasty ? `?dynasty=${encodeURIComponent(dynasty)}` : '';
   const res = await fetch(`${API_BASE}/api/authors${params}`);
   if (!res.ok) throw new Error('Failed to fetch authors');
   const json = await res.json();
