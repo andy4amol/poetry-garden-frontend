@@ -1,4 +1,4 @@
-import { getWorks, getDynasties, workToPoem } from "@/lib/api";
+import { getCompactWorks, compactPoemsToPoems, getDynasties } from "@/lib/api";
 import Link from "next/link";
 import SearchBar from "@/components/SearchBar";
 import DynastyFilter from "@/components/DynastyFilter";
@@ -20,12 +20,12 @@ export default async function CiPage({ searchParams }: PageProps) {
   const dynasty = params.dynasty || "";
 
   const [worksData, dynasties] = await Promise.all([
-    getWorks(page, 20, "ci", dynasty || undefined),
+    getCompactWorks(page, 20, "ci", dynasty || undefined),
     getDynasties(),
   ]);
 
   const { items: works, total, page: currentPage, total_pages } = worksData;
-  const poems = works.map(workToPoem);
+  const poems = compactPoemsToPoems(works);
 
   return (
     <div className="min-h-screen bg-[#faf8f5]">

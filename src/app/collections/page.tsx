@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Cloud, Clock, Heart, LogIn } from "lucide-react";
 import { useCollectionStore, useAuthStore } from "@/lib/store";
-import { getPoem } from "@/lib/api";
+import { getCompactWorksByIds, compactPoemsToPoems } from "@/lib/api";
 import { Poem } from "@/lib/api";
 
 export default function CollectionsPage() {
@@ -22,16 +22,12 @@ export default function CollectionsPage() {
     async function fetchPoems() {
       setLoading(true);
       try {
-        const [collections, history] = await Promise.all([
-          Promise.all(collectionIds.map((id) => getPoem(id).catch(() => null))),
-          Promise.all(
-            readingHistory.slice(0, 10).map((id) =>
-              getPoem(id).catch(() => null)
-            )
-          ),
+        const [collectionsResp, historyResp] = await Promise.all([
+          collectionIds.length ? getCompactWorksByIds(collectionIds) : Promise.resolve(null),
+          readingHistory.length ? getCompactWorksByIds(readingHistory.slice(0, 32)) : Promise.resolve(null),
         ]);
-        setCollectionPoems(collections.filter((p): p is Poem => p !== null));
-        setHistoryPoems(history.filter((p): p is Poem => p !== null));
+        setCollectionPoems(collectionsResp ? compactPoemsToPoems(collectionsResp.items) : []);
+        setHistoryPoems(historyResp ? compactPoemsToPoems(historyResp.items) : []);
       } catch (error) {
         console.error("Failed to fetch poems:", error);
       } finally {

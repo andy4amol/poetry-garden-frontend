@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Clock, Heart } from "lucide-react";
-import { getPoem, Poem } from "@/lib/api";
+import { getCompactWorksByIds, compactPoemsToPoems, Poem } from "@/lib/api";
 import { useCollectionStore } from "@/lib/store";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { displayPoemAuthor, displayPoemTitle, displayText } from "@/lib/display";
@@ -34,14 +34,21 @@ export default function HomePersonalShelf() {
     let cancelled = false;
 
     async function loadShelf() {
-      const [collectionPoems, historyPoems] = await Promise.all([
-        Promise.all(collectionIds.slice(0, 3).map((id) => getPoem(id).catch(() => null))),
-        Promise.all(readingHistory.slice(0, 3).map((id) => getPoem(id).catch(() => null))),
-      ]);
-
-      if (!cancelled) {
-        setCollections(collectionPoems.filter((poem): poem is Poem => Boolean(poem)));
-        setHistory(historyPoems.filter((poem): poem is Poem => Boolean(poem)));
+      try {
+        const ids = Array.from(new Set([...collectionIds.slice(0, 3), ...readingHistory.slice(0, 3)]));
+        if (!ids.length) return;
+        const resp = await getCompactWorksByIds(ids);
+        if (!cancelled) {
+          const poems = compactPoemsToPoems(resp.items);
+          const idToPoem = new Map(poems.map((p) => [p.id, p]));
+          setHistory(readingHistory.slice(0, 3).map((id) => idToPoem.get(id)).filter((p): p is Poem => Boolean(p)));
+          setCollections(collectionIds.slice(0, 3).map((id) => idToPoem.get(id)).filter((p): p is Poem => Boolean(p)));
+        }
+      } catch {
+        if (!cancelled) {
+          setCollections([]);
+          setHistory([]);
+        }
       }
     }
 

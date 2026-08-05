@@ -35,10 +35,10 @@ export default function ClassicalPage() {
   }, [collections]);
 
   const titleOf = (item: ContentCollection) =>
-    language === "traditional" ? item.title_traditional : item.title_simplified;
+    convertText(item.title_traditional || "");
 
   const descriptionOf = (item: ContentCollection) =>
-    language === "traditional" ? item.description_traditional : item.description_simplified;
+    convertText(item.description_traditional || "");
 
   return (
     <div className="min-h-screen bg-[#faf8f5]">

@@ -23,7 +23,7 @@ export default function ClassicalDetailPage({ params }: PageProps) {
   const [selectedNode, setSelectedNode] = useState<BookNode | null>(null);
   const [loading, setLoading] = useState(true);
   const [nodeLoading, setNodeLoading] = useState(false);
-  const { language, toggleLanguage, convertText } = useLanguage();
+  const { toggleLanguage, convertText } = useLanguage();
   const { fontSize, setFontSize } = usePreferencesStore();
   const fontSizeClass: Record<FontSize, string> = {
     small: "text-base",
@@ -46,8 +46,10 @@ export default function ClassicalDetailPage({ params }: PageProps) {
       .finally(() => setLoading(false));
   }, [id, requestedNodeId]);
 
-  const text = (traditional?: string | null, simplified?: string | null) =>
-    language === "traditional" ? traditional || simplified || "" : simplified || traditional || "";
+  // Backend no longer ships pre-computed `*_simplified` fields; everything
+  // renders through opencc at runtime.
+  const text = (traditional?: string | null) =>
+    convertText(traditional || "");
 
   const handleSelectNode = async (nodeId: string) => {
     setNodeLoading(true);
@@ -91,11 +93,11 @@ export default function ClassicalDetailPage({ params }: PageProps) {
             {convertText("返回典籍")}
           </Link>
           <h1 className="text-3xl font-bold text-[#2d2a26]">
-            {text(collection.title_traditional, collection.title_simplified)}
+            {text(collection.title_traditional)}
           </h1>
-          {text(collection.description_traditional, collection.description_simplified) && (
+          {collection.description_traditional && (
             <p className="text-[#6b6b6b] mt-2 max-w-3xl">
-              {text(collection.description_traditional, collection.description_simplified)}
+              {text(collection.description_traditional)}
             </p>
           )}
         </div>
@@ -115,7 +117,7 @@ export default function ClassicalDetailPage({ params }: PageProps) {
                   selectedNode?.id === node.id ? "bg-[#faf8f5] text-[#8b4513]" : "text-[#2d2a26]"
                 }`}
               >
-                <span className="truncate">{text(node.title_traditional, node.title_simplified)}</span>
+                <span className="truncate">{text(node.title_traditional)}</span>
                 <ChevronRight className="w-4 h-4 flex-shrink-0" />
               </button>
             ))}
@@ -153,7 +155,7 @@ export default function ClassicalDetailPage({ params }: PageProps) {
           ) : (
             <>
               <h2 className="text-2xl font-bold text-[#2d2a26] mb-6">
-                {text(selectedNode.title_traditional, selectedNode.title_simplified)}
+                {text(selectedNode.title_traditional)}
               </h2>
 
               {selectedNode.children && selectedNode.children.length > 0 && (
@@ -164,7 +166,7 @@ export default function ClassicalDetailPage({ params }: PageProps) {
                       onClick={() => handleSelectNode(child.id)}
                       className="text-left px-4 py-3 border border-[#e8e4de] rounded-lg hover:border-[#8b4513] hover:text-[#8b4513]"
                     >
-                      {text(child.title_traditional, child.title_simplified)}
+                      {text(child.title_traditional)}
                     </button>
                   ))}
                 </div>
@@ -173,7 +175,7 @@ export default function ClassicalDetailPage({ params }: PageProps) {
               <div className="space-y-5">
                 {(selectedNode.paragraphs || []).map((paragraph) => (
                   <p key={paragraph.id} className={`${fontSizeClass[fontSize]} leading-loose text-[#2d2a26] indent-8`}>
-                    {text(paragraph.text_traditional, paragraph.text_simplified)}
+                    {text(paragraph.text_traditional)}
                   </p>
                 ))}
               </div>

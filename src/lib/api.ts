@@ -145,6 +145,19 @@ export interface SearchResult {
   snippet?: string | null;
 }
 
+// Compact projection of a Work, fetched from /api/works/compact.
+// Smaller payload than Work (5-10x) for list-pages.
+export interface CompactPoem {
+  id: string;
+  title_traditional: string | null;
+  author_id: string | null;
+  author_name_traditional: string | null;
+  dynasty: string | null;
+  genre: string;
+  preview_traditional: string;
+  popularity_score?: number;
+}
+
 export interface Insight {
   id: string;
   poem_id: string;
@@ -224,6 +237,85 @@ export async function getAuthorPoems(authorId: string, page = 1, pageSize = 20):
   const data = json.data as PaginatedResponse<Work>;
   return { ...data, items: data.items.map(workToPoem) };
 }
+
+// Compact endpoint variants — list pages should prefer these.
+// /api/works/compact returns slim objects (8-9 fields) that map cleanly to the
+// existing Poem shape via compactPoemToPoem, so no UI changes are needed.
+export async function getCompactWorks(
+  page = 1,
+  pageSize = 20,
+  genre?: string,
+  dynasty?: string,
+  q?: string,
+  authorId?: string
+): Promise<PaginatedResponse<CompactPoem>> {
+  const params = new URLSearchParams({
+    page: page.toString(),
+    page_size: pageSize.toString(),
+  });
+  if (genre) params.append('genre', genre);
+  if (dynasty) params.append('dynasty', dynasty);
+  if (q) params.append('q', q);
+  if (authorId) params.append('author_id', authorId);
+  const res = await fetch(`${API_BASE}/api/compact/works?${params}`);
+  if (!res.ok) throw new Error('Failed to fetch compact works');
+  const json = await res.json();
+  return json.data;
+}
+
+export async function getCompactPopular(
+  kind: "works" | "poetry" | "ci" | "intro" = "works",
+  page = 1,
+  pageSize = 10,
+  authorId?: string
+): Promise<PaginatedResponse<CompactPoem>> {
+  const params = new URLSearchParams({
+    kind,
+    page: page.toString(),
+    page_size: pageSize.toString(),
+  });
+  if (authorId) params.append('author_id', authorId);
+  const res = await fetch(`${API_BASE}/api/compact/works/popular?${params}`);
+  if (!res.ok) throw new Error('Failed to fetch compact popular');
+  const json = await res.json();
+  return json.data;
+}
+
+// Bulk fetch compact works by id list — used by personal shelves
+// (collections, history) to avoid N round-trips of /api/works/:id.
+export async function getCompactWorksByIds(ids: string[]): Promise<PaginatedResponse<CompactPoem>> {
+  if (!ids.length) {
+    return { items: [], total: 0, page: 1, page_size: 0, total_pages: 0 };
+  }
+  const params = new URLSearchParams({ ids: ids.join(",") });
+  const res = await fetch(`${API_BASE}/api/compact/works?${params}`);
+  if (!res.ok) throw new Error('Failed to fetch compact works by ids');
+  const json = await res.json();
+  return json.data;
+}
+
+export function compactPoemToPoem(c: CompactPoem): Poem {
+  return {
+    id: c.id,
+    title: c.title_traditional || '',
+    title_simplified: null,
+    content: c.preview_traditional ? [c.preview_traditional] : [],
+    content_simplified: null,
+    author: c.author_name_traditional || '佚名',
+    author_id: c.author_id || '',
+    dynasty: c.dynasty || '',
+    poem_type: c.genre,
+    form_type: null,
+    tags: [],
+    popularity_score: c.popularity_score || 0,
+    rank_metrics: null,
+  };
+}
+
+export function compactPoemsToPoems(list: CompactPoem[]): Poem[] {
+  return list.map(compactPoemToPoem);
+}
+
 
 export async function getAuthor(id: string): Promise<Author> {
   const res = await fetch(`${API_BASE}/api/authors/${id}`);

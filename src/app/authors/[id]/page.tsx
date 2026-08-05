@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { BookOpen, Feather, Library } from "lucide-react";
-import { getAuthor, getAuthorPoems, getAuthorPopularPoems, POEM_TYPE_NAMES } from "@/lib/api";
+import { getAuthor, getCompactWorks, compactPoemsToPoems, getCompactPopular, POEM_TYPE_NAMES } from "@/lib/api";
 import PoemCard from "@/components/PoemCard";
 import LocalizedText from "@/components/LocalizedText";
 
@@ -29,10 +29,12 @@ export default async function AuthorDetailPage({
     notFound();
   }
 
-  const [poemsData, popularData] = await Promise.all([
-    getAuthorPoems(id, page, 20),
-    page === 1 ? getAuthorPopularPoems(id, 1, 3).catch(() => null) : Promise.resolve(null),
+  const [poemsResp, popularResp] = await Promise.all([
+    getCompactWorks(page, 20, undefined, undefined, undefined, id),
+    page === 1 ? getCompactPopular("works", 1, 3, id).catch(() => null) : Promise.resolve(null),
   ]);
+  const poemsData = { ...poemsResp, items: compactPoemsToPoems(poemsResp.items) };
+  const popularData = popularResp ? { ...popularResp, items: compactPoemsToPoems(popularResp.items) } : null;
   const visibleTypes = Array.from(new Set(poemsData.items.map((poem) => poem.poem_type).filter(Boolean)));
   const representativePoems = popularData?.items || [];
 

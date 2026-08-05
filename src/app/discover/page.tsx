@@ -2,7 +2,7 @@
 
 import { useState, useEffect, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { getPoems, searchPoems, getDynasties, getPopularPoems, Poem, Dynasty } from "@/lib/api";
+import { getCompactWorks, compactPoemsToPoems, getCompactPopular, getDynasties, Poem, Dynasty } from "@/lib/api";
 import PoemCard from "@/components/PoemCard";
 import SearchBar from "@/components/SearchBar";
 
@@ -49,13 +49,13 @@ function DiscoverContent() {
     async function fetchPopular() {
       try {
         const [intro, poetry, ci] = await Promise.all([
-          getPopularPoems("intro", 1, 4),
-          getPopularPoems("poetry", 1, 4),
-          getPopularPoems("ci", 1, 4),
+          getCompactPopular("intro", 1, 4),
+          getCompactPopular("poetry", 1, 4),
+          getCompactPopular("ci", 1, 4),
         ]);
-        setPopularIntro(intro.items);
-        setPopularPoetry(poetry.items);
-        setPopularCi(ci.items);
+        setPopularIntro(compactPoemsToPoems(intro.items));
+        setPopularPoetry(compactPoemsToPoems(poetry.items));
+        setPopularCi(compactPoemsToPoems(ci.items));
       } catch (e) {
         console.error("Failed to fetch popular poems:", e);
       }
@@ -72,15 +72,17 @@ function DiscoverContent() {
 
         let data;
         if (initialQuery) {
+          // The compact endpoint now backs the search-bucket scheme, so the
+          // simplified input must be converted to traditional before querying.
           const traditionalQuery = toTraditional(initialQuery);
-          data = await searchPoems(traditionalQuery);
+          data = await getCompactWorks(1, 20, undefined, undefined, traditionalQuery);
           if (data.items.length === 0) {
-            data = await searchPoems(initialQuery);
+            data = await getCompactWorks(1, 20, undefined, undefined, initialQuery);
           }
         } else {
-          data = await getPoems(page, 20, dynastyParam, typeParam);
+          data = await getCompactWorks(page, 20, typeParam, dynastyParam);
         }
-        setPoems(data.items);
+        setPoems(compactPoemsToPoems(data.items));
         setTotalPages(data.total_pages);
       } catch (error) {
         console.error("Failed to fetch poems:", error);

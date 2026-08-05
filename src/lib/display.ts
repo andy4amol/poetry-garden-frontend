@@ -11,20 +11,15 @@ export function displayText(value: string | null | undefined, language: Language
   return convertText(value || "", language);
 }
 
+// As of v3 the backend no longer ships pre-computed `*_simplified` fields (to
+// keep R2 storage under the Cloudflare free-tier cap). Everything renders via
+// opencc at runtime through these helpers.
 export function displayPoemTitle(poem: Poem, language: Language): string {
-  if (language === "simplified" && poem.title_simplified) {
-    return displayText(poem.title_simplified, language);
-  }
   return displayText(poem.title, language);
 }
 
 export function displayPoemLines(poem: Poem, language: Language): string[] {
-  const preferred =
-    language === "simplified" && poem.content_simplified
-      ? poem.content_simplified
-      : poem.content;
-
-  return normalizeLines(preferred).map((line) => displayText(line, language));
+  return normalizeLines(poem.content).map((line) => displayText(line, language));
 }
 
 export function displayPoemAuthor(poem: Poem, language: Language): string {
@@ -33,3 +28,4 @@ export function displayPoemAuthor(poem: Poem, language: Language): string {
   }
   return "";
 }
+

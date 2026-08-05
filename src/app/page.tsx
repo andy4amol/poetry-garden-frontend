@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { BookOpen, Feather, Library, Sparkles, UserRound } from "lucide-react";
-import { getPopularPoems } from "@/lib/api";
+import { getCompactPopular, compactPoemsToPoems } from "@/lib/api";
 import SearchBar from "@/components/SearchBar";
 import FeaturedPoemCard from "@/components/FeaturedPoemCard";
 import HomePersonalShelf from "@/components/HomePersonalShelf";
@@ -35,11 +35,15 @@ const quickTopics = [
 async function getHomePopular() {
   try {
     const [intro, poetry, ci] = await Promise.all([
-      getPopularPoems("intro", 1, 6),
-      getPopularPoems("poetry", 1, 6),
-      getPopularPoems("ci", 1, 6),
+      getCompactPopular("intro", 1, 6),
+      getCompactPopular("poetry", 1, 6),
+      getCompactPopular("ci", 1, 6),
     ]);
-    return { intro: intro.items, poetry: poetry.items, ci: ci.items };
+    return {
+      intro: compactPoemsToPoems(intro.items),
+      poetry: compactPoemsToPoems(poetry.items),
+      ci: compactPoemsToPoems(ci.items),
+    };
   } catch {
     return { intro: [], poetry: [], ci: [] };
   }
