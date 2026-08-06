@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { BookOpen, Heart, Languages, Minus, Plus, Search, UserRound } from "lucide-react";
 import { FontSize, useCollectionStore, usePreferencesStore } from "@/lib/store";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { displayText } from "@/lib/display";
+import { isCjk, pairLine, type PinyinTone } from "@/lib/pinyin";
 
 interface PoemData {
   id: string;
@@ -38,6 +39,10 @@ export default function PoemReadingClient({ poem, relatedPoems = [] }: PoemReadi
   const { collectionIds, addToCollection, removeFromCollection, addToHistory } = useCollectionStore();
   const { fontSize, setFontSize } = usePreferencesStore();
 
+  // "off" | "symbol" | "num" | "none" — defaults to off to keep the
+  // default reading view clean for users who don't read Chinese.
+  const [pinyinTone, setPinyinTone] = useState<PinyinTone | "off">("off");
+
   const isCollected = collectionIds.includes(poem.id);
   const displayContent =
     language === "simplified" && poem.content_simplified
@@ -49,6 +54,16 @@ export default function PoemReadingClient({ poem, relatedPoems = [] }: PoemReadi
       : displayText(poem.title, language);
   const readableAuthor = displayText(poem.author?.name || "佚名", language);
   const readableDynasty = displayText(poem.dynasty, language);
+
+  // Build char→pinyin pairs once per content+tone change. Skipped when off.
+  const pinyinRows = useMemo(
+    () =>
+      pinyinTone === "off"
+        ? null
+        : displayContent.map((line) => pairLine(line, { toneType: pinyinTone })),
+    [displayContent, pinyinTone]
+  );
+
   const fontSizeClass: Record<FontSize, string> = {
     small: "text-xl",
     medium: "text-2xl",
@@ -59,11 +74,16 @@ export default function PoemReadingClient({ poem, relatedPoems = [] }: PoemReadi
     addToHistory(poem.id);
   }, [addToHistory, poem.id]);
 
-  const handleCollect = () => {
-    if (isCollected) {
-      removeFromCollection(poem.id);
-    } else {
-      addToCollection(poem.id);
+  const handleCollect = async () => {
+    try {
+      if (isCollected) {
+        await removeFromCollection(poem.id);
+      } else {
+        await addToCollection(poem.id);
+      }
+    } catch {
+      // Cloud sync is best-effort; the local Zustand store has already
+      // applied the change, so a network failure is not a UX bug.
     }
   };
 
@@ -77,7 +97,7 @@ export default function PoemReadingClient({ poem, relatedPoems = [] }: PoemReadi
   return (
     <div className="min-h-screen bg-[#faf8f5]">
       <div className="fixed inset-x-0 bottom-0 z-50 border-t border-[#e8e4de] bg-white/95 px-3 py-2 backdrop-blur md:inset-x-auto md:bottom-auto md:right-4 md:top-24 md:border md:rounded-lg md:flex md:flex-col md:gap-2">
-        <div className="mx-auto grid max-w-md grid-cols-4 gap-2 md:flex md:flex-col">
+        <div className="mx-auto grid max-w-md grid-cols-5 gap-2 md:flex md:flex-col">
         <button
           onClick={toggleLanguage}
           className="min-h-11 min-w-11 rounded-lg border border-[#e8e4de] bg-white p-3 text-[#6b6b6b] hover:border-[#8b4513] hover:text-[#8b4513]"
@@ -101,6 +121,19 @@ export default function PoemReadingClient({ poem, relatedPoems = [] }: PoemReadi
         >
           <Plus className="mx-auto h-4 w-4" />
         </button>
+          <button
+            onClick={() =>
+              setPinyinTone((t) =>
+                t === "off" ? "symbol" : t === "symbol" ? "num" : t === "num" ? "none" : "off"
+              )
+            }
+            className="min-h-11 min-w-11 rounded-lg border border-[#e8e4de] bg-white p-3 text-[#6b6b6b] hover:border-[#8b4513] hover:text-[#8b4513]"
+            title={`拼音:${pinyinTone === "off" ? "关" : pinyinTone === "symbol" ? "声调符号" : pinyinTone === "num" ? "数字 1234" : "无调"}`}
+          >
+            <span className="block text-[10px] font-semibold tracking-wider">
+              {pinyinTone === "off" ? "注" : pinyinTone === "symbol" ? "拼" : pinyinTone === "num" ? "pīn" : "PIN"}
+            </span>
+          </button>
           <button
             onClick={handleCollect}
             className="min-h-11 min-w-11 rounded-lg border border-[#e8e4de] bg-white p-3 text-[#6b6b6b] hover:border-[#8b4513] hover:text-[#8b4513]"
@@ -129,8 +162,19 @@ export default function PoemReadingClient({ poem, relatedPoems = [] }: PoemReadi
           <div className="space-y-6 text-center">
             {displayContent.map((line, idx) => (
               <div key={idx}>
-                <p className={`${fontSizeClass[fontSize]} leading-loose tracking-normal text-[#2d2a26]`}>
-                  {displayText(line, language)}
+                <p className={`${fontSizeClass[fontSize]} leading-loose tracking-normal text-[#2d2a26] pb-1`}>
+                  {pinyinRows
+                    ? pinyinRows[idx].map(({ char, pinyin }, ci) =>
+                        pinyin ? (
+                          <ruby key={ci} className="mr-1">
+                            {char}
+                            <rt className="text-[0.5em] text-[#8b4513]/80 font-medium">{pinyin}</rt>
+                          </ruby>
+                        ) : (
+                          <span key={ci}>{char}</span>
+                        )
+                      )
+                    : displayText(line, language)}
                 </p>
               </div>
             ))}

@@ -7,7 +7,7 @@ import { useAuthStore } from "@/lib/store";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { login } = useAuthStore();
+  const { loginAsync } = useAuthStore();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -19,21 +19,10 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      // Simulate API call - in real app, call the auth API
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-
-      // Mock successful login
-      const mockUser = {
-        id: "1",
-        username: email.split("@")[0],
-        email,
-      };
-      const mockToken = "mock-jwt-token";
-
-      login(mockUser, mockToken);
+      await loginAsync(email, password);
       router.push("/");
     } catch (err) {
-      setError("登录失败，请检查邮箱和密码");
+      setError((err as Error).message || "登录失败,请检查邮箱和密码");
     } finally {
       setLoading(false);
     }

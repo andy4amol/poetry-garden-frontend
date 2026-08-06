@@ -7,7 +7,7 @@ import { useAuthStore } from "@/lib/store";
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { login } = useAuthStore();
+  const { registerAsync } = useAuthStore();
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -23,30 +23,17 @@ export default function RegisterPage() {
       setError("两次输入的密码不一致");
       return;
     }
-
     if (password.length < 6) {
       setError("密码长度至少为6个字符");
       return;
     }
 
     setLoading(true);
-
     try {
-      // Simulate API call - in real app, call the auth API
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-
-      // Mock successful registration
-      const mockUser = {
-        id: "1",
-        username,
-        email,
-      };
-      const mockToken = "mock-jwt-token";
-
-      login(mockUser, mockToken);
+      await registerAsync(email, password, username || undefined);
       router.push("/");
     } catch (err) {
-      setError("注册失败，请稍后重试");
+      setError((err as Error).message || "注册失败,请稍后重试");
     } finally {
       setLoading(false);
     }
