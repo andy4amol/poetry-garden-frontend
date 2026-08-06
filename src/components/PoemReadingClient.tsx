@@ -44,8 +44,12 @@ export default function PoemReadingClient({ poem, relatedPoems = [] }: PoemReadi
   const [pinyinTone, setPinyinTone] = useState<PinyinTone | "off">("off");
 
   const isCollected = collectionIds.includes(poem.id);
+  // When language = simplified, prefer the cached `_simplified` content. But
+  // since the v3 catalog no longer ships simplified variants (opencc is
+  // applied at runtime in the front-end), fall back to the traditional
+  // array and let displayText() convert each line per-character.
   const displayContent =
-    language === "simplified" && poem.content_simplified
+    language === "simplified" && poem.content_simplified && poem.content_simplified.length > 0
       ? poem.content_simplified
       : poem.content;
   const title =
