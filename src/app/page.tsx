@@ -33,11 +33,20 @@ const quickTopics = [
 ];
 
 async function getHomePopular() {
+  // Randomize which slice of the popular catalog we read. The catalog
+  // stores the top ~200 popular poems and the backend's /popular
+  // endpoint accepts a `?shuffle=<int>` parameter that deterministically
+  // offsets the window. By using a per-render random integer the home
+  // page shows a different top-6 every refresh, while still serving
+  // a cacheable result (each unique seed caches independently for
+  // s-maxage=300).
+  const seed = Math.floor(Math.random() * 1_000_000);
+  const opts = { shuffle: String(seed) };
   try {
     const [intro, poetry, ci] = await Promise.all([
-      getCompactPopular("intro", 1, 6),
-      getCompactPopular("poetry", 1, 6),
-      getCompactPopular("ci", 1, 6),
+      getCompactPopular("intro", 1, 6, opts),
+      getCompactPopular("poetry", 1, 6, opts),
+      getCompactPopular("ci", 1, 6, opts),
     ]);
     return {
       intro: compactPoemsToPoems(intro.items),

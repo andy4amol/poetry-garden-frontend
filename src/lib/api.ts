@@ -267,16 +267,24 @@ export async function getCompactPopular(
   kind: "works" | "poetry" | "ci" | "intro" = "works",
   page = 1,
   pageSize = 10,
-  authorId?: string
+  // Accept either the legacy 4th-arg authorId string or the newer
+  // options object { authorId, shuffle } so old call sites still
+  // compile after the home-page shuffle change.
+  legacyAuthorIdOrOpts: string | { authorId?: string; shuffle?: string } = {}
 ): Promise<PaginatedResponse<CompactPoem>> {
+  const opts =
+    typeof legacyAuthorIdOrOpts === "string"
+      ? { authorId: legacyAuthorIdOrOpts }
+      : legacyAuthorIdOrOpts;
   const params = new URLSearchParams({
     kind,
     page: page.toString(),
     page_size: pageSize.toString(),
   });
-  if (authorId) params.append('author_id', authorId);
+  if (opts.authorId) params.append("author_id", opts.authorId);
+  if (opts.shuffle) params.append("shuffle", opts.shuffle);
   const res = await fetch(`${API_BASE}/api/compact/works/popular?${params}`);
-  if (!res.ok) throw new Error('Failed to fetch compact popular');
+  if (!res.ok) throw new Error("Failed to fetch compact popular");
   const json = await res.json();
   return json.data;
 }
